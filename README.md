@@ -44,22 +44,118 @@ fully offline with built-in fallbacks.
 Legacy import paths (`fraudshield.supervisor`, `fraudshield.rag`, …) still
 work via shim modules, but new code should import from the subpackages above.
 
-## Quick start
+## Get started locally
+
+### Requirements
+
+- Python 3.10 or newer
+- Git
+- Internet access for the initial package installation
+
+The sample transaction data and knowledge-base documents are already included.
+The app runs locally and offline after installation; an LLM API key is not
+required.
+
+### 1. Clone the repository
 
 ```bash
-pip install -r requirements.txt          # or: pip install -e .[all]
-cp .env.example .env                     # optional; defaults work offline
-python scripts/generate_data.py          # (data/ is pre-generated; rerun to resample)
-python scripts/run_evaluation.py         # System A vs B vs C on held-out scenarios
-python scripts/run_model_comparison.py   # Logistic Regression / Random Forest / XGBoost
-python scripts/run_rag_evaluation.py     # retrieval ranking + evidence-grounding checks
-python scripts/health_check.py           # deployment health; appends reports/monitoring.jsonl
-python scripts/run_case.py --case 7
-streamlit run fraudshield/app.py         # dashboard (needs streamlit)
+git clone https://github.com/devankitpandey/IITR-Group-14-Multi-Agent-Financial-Fraud-Investigation-Graph.git
+cd IITR-Group-14-Multi-Agent-Financial-Fraud-Investigation-Graph
 ```
 
-Equivalent console scripts after `pip install -e .`:
-`fraudshield-generate`, `fraudshield-eval`.
+### 2. Create and activate a virtual environment
+
+**Windows PowerShell**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell prevents environment activation, allow scripts for this terminal
+only with `Set-ExecutionPolicy -Scope Process Bypass`, then activate again.
+
+**macOS / Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install the app
+
+Install the dashboard and the recommended orchestration and retrieval
+backends:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -e ".[all]"
+```
+
+To also enable optional XGBoost and SHAP research features:
+
+```bash
+python -m pip install -e ".[research]"
+```
+
+If FAISS is unavailable for your platform, the app automatically uses its
+built-in TF-IDF retrieval fallback. The core app does not need external model
+downloads or credentials.
+
+### 4. Launch the dashboard
+
+```bash
+python -m streamlit run fraudshield/app.py
+```
+
+Open the **Local URL** printed in the terminal (usually
+<http://localhost:8501>). Keep the terminal open while using the app; press
+`Ctrl+C` there to stop it.
+
+### 5. Optional: check setup and run a sample investigation
+
+Run these commands from the repository root with the virtual environment
+activated:
+
+```bash
+python scripts/health_check.py
+python scripts/run_case.py --case 7
+python -m pip install -e ".[dev]"
+python -m pytest tests/ -q
+```
+
+Run the evaluation tools when needed:
+
+```bash
+python scripts/run_evaluation.py
+python scripts/run_model_comparison.py
+python scripts/run_rag_evaluation.py
+```
+
+Generated reports and monitoring snapshots are written to `reports/` and are
+excluded from Git. To regenerate the included synthetic dataset,
+`python scripts/generate_data.py` replaces the existing transaction data.
+
+### Optional local configuration
+
+Copy `.env.example` to `.env` if you want to configure the app. Defaults are
+suitable for local offline use. An OpenRouter-compatible API key is optional;
+never commit a real `.env` file or API key.
+
+**PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS / Linux**
+
+```bash
+cp .env.example .env
+```
+
+See `.env.example` for supported settings, including the orchestrator
+selection (`auto`, `langgraph`, or `builtin`).
 
 ## Configuration
 
