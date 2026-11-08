@@ -22,10 +22,10 @@ dependencies = [
 # full proposal stack (auto-detected at runtime; fallbacks exist for each)
 langgraph = ["langgraph>=0.2"]
 faiss = ["faiss-cpu>=1.7"]
-ui = ["streamlit>=1.30", "pyvis>=0.3"]
+ui = ["streamlit>=1.30", "pyvis>=0.3", "matplotlib>=3.7"]
 research = ["xgboost>=2.0", "shap>=0.45"]
 dev = ["pytest>=8.0"]
-all = ["langgraph>=0.2", "faiss-cpu>=1.7", "streamlit>=1.30", "pyvis>=0.3", "pytest>=8.0"]
+all = ["langgraph>=0.2", "faiss-cpu>=1.7", "streamlit>=1.30", "pyvis>=0.3", "matplotlib>=3.7", "pytest>=8.0"]
 
 [project.scripts]
 fraudshield-generate = "fraudshield.data.dataset:main"
