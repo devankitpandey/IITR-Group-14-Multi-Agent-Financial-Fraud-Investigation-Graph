@@ -1,0 +1,201 @@
+{
+  "case_id": "CHAIN-LOW",
+  "transactions": 4,
+  "flagged_transaction_ids": [
+    "CHAIN-LOW-TX001",
+    "CHAIN-LOW-TX002",
+    "CHAIN-LOW-TX003",
+    "CHAIN-LOW-TX004"
+  ],
+  "flagged_count": 4,
+  "graph_temporal_paths": 6,
+  "structural_cycles": 0,
+  "guidance_source_ids": [
+    "FS-GUIDE-001",
+    "FS-GUIDE-006",
+    "FS-GUIDE-002",
+    "FS-GUIDE-003"
+  ],
+  "risk": {
+    "score": 82,
+    "priority": "High",
+    "score_type": "heuristic_triage_not_fraud_probability",
+    "indicators": [
+      {
+        "name": "ml_flag",
+        "supporting_tx_ids": [
+          "CHAIN-LOW-TX001",
+          "CHAIN-LOW-TX002",
+          "CHAIN-LOW-TX003",
+          "CHAIN-LOW-TX004"
+        ],
+        "explanation": "Model flagged transactions for investigation"
+      },
+      {
+        "name": "time_respecting_transfer_chain",
+        "supporting_tx_ids": [
+          "CHAIN-LOW-TX001",
+          "CHAIN-LOW-TX002",
+          "CHAIN-LOW-TX003",
+          "CHAIN-LOW-TX004"
+        ],
+        "explanation": "Connected, chronological transfers were verified against input records"
+      }
+    ]
+  },
+  "evidence_review": {
+    "validated_temporal_paths": [
+      {
+        "tx_ids": [
+          "CHAIN-LOW-TX001",
+          "CHAIN-LOW-TX002"
+        ],
+        "accounts": [
+          "CHAINLOW-A0",
+          "CHAINLOW-A1",
+          "CHAINLOW-A2"
+        ],
+        "duration_minutes": 4.0,
+        "observed_transfer_volume": 850.0,
+        "classification": "candidate_time_respecting_path"
+      },
+      {
+        "tx_ids": [
+          "CHAIN-LOW-TX001",
+          "CHAIN-LOW-TX002",
+          "CHAIN-LOW-TX003"
+        ],
+        "accounts": [
+          "CHAINLOW-A0",
+          "CHAINLOW-A1",
+          "CHAINLOW-A2",
+          "CHAINLOW-A3"
+        ],
+        "duration_minutes": 8.0,
+        "observed_transfer_volume": 1260.0,
+        "classification": "candidate_time_respecting_path"
+      },
+      {
+        "tx_ids": [
+          "CHAIN-LOW-TX001",
+          "CHAIN-LOW-TX002",
+          "CHAIN-LOW-TX003",
+          "CHAIN-LOW-TX004"
+        ],
+        "accounts": [
+          "CHAINLOW-A0",
+          "CHAINLOW-A1",
+          "CHAINLOW-A2",
+          "CHAINLOW-A3",
+          "CHAINLOW-A4"
+        ],
+        "duration_minutes": 12.0,
+        "observed_transfer_volume": 1660.0,
+        "classification": "candidate_time_respecting_path"
+      },
+      {
+        "tx_ids": [
+          "CHAIN-LOW-TX002",
+          "CHAIN-LOW-TX003"
+        ],
+        "accounts": [
+          "CHAINLOW-A1",
+          "CHAINLOW-A2",
+          "CHAINLOW-A3"
+        ],
+        "duration_minutes": 4.0,
+        "observed_transfer_volume": 830.0,
+        "classification": "candidate_time_respecting_path"
+      },
+      {
+        "tx_ids": [
+          "CHAIN-LOW-TX002",
+          "CHAIN-LOW-TX003",
+          "CHAIN-LOW-TX004"
+        ],
+        "accounts": [
+          "CHAINLOW-A1",
+          "CHAINLOW-A2",
+          "CHAINLOW-A3",
+          "CHAINLOW-A4"
+        ],
+        "duration_minutes": 8.0,
+        "observed_transfer_volume": 1230.0,
+        "classification": "candidate_time_respecting_path"
+      },
+      {
+        "tx_ids": [
+          "CHAIN-LOW-TX003",
+          "CHAIN-LOW-TX004"
+        ],
+        "accounts": [
+          "CHAINLOW-A2",
+          "CHAINLOW-A3",
+          "CHAINLOW-A4"
+        ],
+        "duration_minutes": 4.0,
+        "observed_transfer_volume": 810.0,
+        "classification": "candidate_time_respecting_path"
+      }
+    ],
+    "rejected_temporal_paths": [],
+    "structural_cycle_count": 0,
+    "verified_guidance": [
+      {
+        "source_id": "FS-GUIDE-001",
+        "section": "Rapid pass-through",
+        "kind": "context_only"
+      },
+      {
+        "source_id": "FS-GUIDE-006",
+        "section": "Human review",
+        "kind": "context_only"
+      },
+      {
+        "source_id": "FS-GUIDE-002",
+        "section": "Circular flow",
+        "kind": "context_only"
+      },
+      {
+        "source_id": "FS-GUIDE-003",
+        "section": "Unusual spike",
+        "kind": "context_only"
+      }
+    ],
+    "missing_signal_ids": []
+  },
+  "critic": {
+    "approved": true,
+    "issues": [],
+    "uncertainties": [
+      "Account ownership, purpose, source of funds and legitimacy are unknown",
+      "Transaction amounts are not distinct funds",
+      "Graph traversal may be bounded or truncated"
+    ],
+    "human_review_required": true,
+    "review_status": "PENDING_HUMAN_REVIEW"
+  },
+  "review_attempts": 0,
+  "human_review_required": true,
+  "recommendation": "Human investigator should review source transactions; do not automatically block or label fraud.",
+  "model_flagged": true,
+  "warning": "Synthetic demo; no fraud determination or automatic blocking.",
+  "detection_diagnostics": {
+    "raw_ml_flagged_ids": [],
+    "behavioral_patterns": [
+      {
+        "pattern": "rapid_pass_through",
+        "tx_ids": [
+          "CHAIN-LOW-TX001",
+          "CHAIN-LOW-TX002",
+          "CHAIN-LOW-TX003",
+          "CHAIN-LOW-TX004"
+        ],
+        "score": 0.85,
+        "explanation": "Four continuous transfers within the time window"
+      }
+    ],
+    "rule_alert_count": 4,
+    "policy": "behavioral corroboration required; exploratory synthetic thresholds"
+  }
+}

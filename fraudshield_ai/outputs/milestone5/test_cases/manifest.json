@@ -1,0 +1,114 @@
+[
+  {
+    "case_id": "RAPID-CHAIN",
+    "pattern": "rapid_pass_through",
+    "expected_suspicious": true,
+    "description": "Four hops in twelve minutes",
+    "transactions": 4,
+    "csv": "RAPID-CHAIN.csv"
+  },
+  {
+    "case_id": "CIRCULAR-FAST",
+    "pattern": "circular_flow",
+    "expected_suspicious": true,
+    "description": "Four transfers returning to origin",
+    "transactions": 4,
+    "csv": "CIRCULAR-FAST.csv"
+  },
+  {
+    "case_id": "FANOUT-SPIKE",
+    "pattern": "unusual_spike",
+    "expected_suspicious": true,
+    "description": "One account sends four unusually large payments",
+    "transactions": 4,
+    "csv": "FANOUT-SPIKE.csv"
+  },
+  {
+    "case_id": "FANIN-BURST",
+    "pattern": "fan_in",
+    "expected_suspicious": true,
+    "description": "Four accounts transfer to one recipient",
+    "transactions": 4,
+    "csv": "FANIN-BURST.csv"
+  },
+  {
+    "case_id": "SPLIT-TRANSFER",
+    "pattern": "split_transfer",
+    "expected_suspicious": true,
+    "description": "Many smaller transfers in a short window",
+    "transactions": 6,
+    "csv": "SPLIT-TRANSFER.csv"
+  },
+  {
+    "case_id": "REPEATED-PAIR",
+    "pattern": "repeated_pair",
+    "expected_suspicious": true,
+    "description": "Repeated rapid payments between two accounts",
+    "transactions": 6,
+    "csv": "REPEATED-PAIR.csv"
+  },
+  {
+    "case_id": "CHAIN-LOW",
+    "pattern": "low_value_chain",
+    "expected_suspicious": true,
+    "description": "Rapid chain below the high-amount rule",
+    "transactions": 4,
+    "csv": "CHAIN-LOW.csv"
+  },
+  {
+    "case_id": "PAYROLL",
+    "pattern": "legitimate_payroll",
+    "expected_suspicious": false,
+    "description": "Routine employer payroll fan-out",
+    "transactions": 4,
+    "csv": "PAYROLL.csv"
+  },
+  {
+    "case_id": "INVOICE",
+    "pattern": "legitimate_invoice",
+    "expected_suspicious": false,
+    "description": "Large ordinary invoice payment",
+    "transactions": 1,
+    "csv": "INVOICE.csv"
+  },
+  {
+    "case_id": "SAVINGS",
+    "pattern": "legitimate_savings",
+    "expected_suspicious": false,
+    "description": "Single savings account transfer",
+    "transactions": 1,
+    "csv": "SAVINGS.csv"
+  },
+  {
+    "case_id": "SLOW-CHAIN",
+    "pattern": "legitimate_slow_chain",
+    "expected_suspicious": false,
+    "description": "Transfers separated by days",
+    "transactions": 4,
+    "csv": "SLOW-CHAIN.csv"
+  },
+  {
+    "case_id": "REFUND",
+    "pattern": "legitimate_refund",
+    "expected_suspicious": false,
+    "description": "Reversal/refund between accounts",
+    "transactions": 2,
+    "csv": "REFUND.csv"
+  },
+  {
+    "case_id": "ORDINARY",
+    "pattern": "legitimate_ordinary",
+    "expected_suspicious": false,
+    "description": "Small unrelated ordinary payments",
+    "transactions": 3,
+    "csv": "ORDINARY.csv"
+  },
+  {
+    "case_id": "LARGE-LOOKALIKE",
+    "pattern": "legitimate_large_lookalike",
+    "expected_suspicious": false,
+    "description": "Large transfers with long gaps",
+    "transactions": 4,
+    "csv": "LARGE-LOOKALIKE.csv"
+  }
+]

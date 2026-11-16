@@ -1,0 +1,74 @@
+{
+  "case_id": "INVOICE",
+  "transactions": 1,
+  "flagged_transaction_ids": [],
+  "flagged_count": 0,
+  "graph_temporal_paths": 0,
+  "structural_cycles": 0,
+  "guidance_source_ids": [
+    "FS-GUIDE-006",
+    "FS-GUIDE-001",
+    "FS-GUIDE-005",
+    "FS-GUIDE-003"
+  ],
+  "risk": {
+    "score": 0,
+    "priority": "Low",
+    "score_type": "heuristic_triage_not_fraud_probability",
+    "indicators": []
+  },
+  "evidence_review": {
+    "validated_temporal_paths": [],
+    "rejected_temporal_paths": [],
+    "structural_cycle_count": 0,
+    "verified_guidance": [
+      {
+        "source_id": "FS-GUIDE-006",
+        "section": "Human review",
+        "kind": "context_only"
+      },
+      {
+        "source_id": "FS-GUIDE-001",
+        "section": "Rapid pass-through",
+        "kind": "context_only"
+      },
+      {
+        "source_id": "FS-GUIDE-005",
+        "section": "Evidence quality",
+        "kind": "context_only"
+      },
+      {
+        "source_id": "FS-GUIDE-003",
+        "section": "Unusual spike",
+        "kind": "context_only"
+      }
+    ],
+    "missing_signal_ids": []
+  },
+  "critic": {
+    "approved": false,
+    "issues": [
+      "No verifiable flagged transactions"
+    ],
+    "uncertainties": [
+      "Account ownership, purpose, source of funds and legitimacy are unknown",
+      "Transaction amounts are not distinct funds",
+      "Graph traversal may be bounded or truncated"
+    ],
+    "human_review_required": true,
+    "review_status": "PENDING_HUMAN_REVIEW"
+  },
+  "review_attempts": 1,
+  "human_review_required": true,
+  "recommendation": "Human investigator should review source transactions; do not automatically block or label fraud.",
+  "model_flagged": false,
+  "warning": "Synthetic demo; no fraud determination or automatic blocking.",
+  "detection_diagnostics": {
+    "raw_ml_flagged_ids": [
+      "INVOICE-TX001"
+    ],
+    "behavioral_patterns": [],
+    "rule_alert_count": 0,
+    "policy": "behavioral corroboration required; exploratory synthetic thresholds"
+  }
+}

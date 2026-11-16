@@ -1,0 +1,2 @@
+tx_id,sender,receiver,amount,timestamp,label,scenario_id
+SAVINGS-TX001,SAVINGS-A0,SAVINGS-A1,6500.0,2026-03-01T09:00:00,legitimate_savings,SAVINGS
