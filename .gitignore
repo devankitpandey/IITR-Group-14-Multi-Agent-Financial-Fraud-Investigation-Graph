@@ -22,3 +22,12 @@ Thumbs.db
 
 # Local caches
 .cache/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+lib/
+reports/
+.venv/
+.env
