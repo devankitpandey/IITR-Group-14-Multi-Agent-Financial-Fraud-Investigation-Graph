@@ -1,0 +1,24 @@
+{
+  "validation": {
+    "rows": 2016,
+    "tp": 12,
+    "fp": 4,
+    "tn": 2000,
+    "fn": 0,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571,
+    "false_positive_rate": 0.001996007984031936
+  },
+  "test": {
+    "rows": 2016,
+    "tp": 12,
+    "fp": 4,
+    "tn": 2000,
+    "fn": 0,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571,
+    "false_positive_rate": 0.001996007984031936
+  }
+}

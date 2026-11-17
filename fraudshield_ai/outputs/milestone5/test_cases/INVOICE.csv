@@ -1,0 +1,2 @@
+tx_id,sender,receiver,amount,timestamp,label,scenario_id
+INVOICE-TX001,INVOICE-A0,INVOICE-A1,22000.0,2026-03-01T09:00:00,legitimate_invoice,INVOICE

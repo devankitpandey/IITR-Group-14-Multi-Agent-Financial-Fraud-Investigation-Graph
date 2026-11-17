@@ -1,0 +1,15 @@
+case_id,pattern,expected_suspicious,model_flagged,raw_ml_flagged,behavioral_patterns,flagged_count,priority,risk_score,temporal_paths,structural_cycles,critic_approved,human_review_required
+RAPID-CHAIN,rapid_pass_through,True,True,True,rapid_pass_through,4,High,82,6,0,True,True
+CIRCULAR-FAST,circular_flow,True,True,True,rapid_circular_flow,4,High,85,5,1,True,True
+FANOUT-SPIKE,unusual_spike,True,True,True,high_value_fan_out,4,Medium,59,0,0,True,True
+FANIN-BURST,fan_in,True,True,False,rapid_fan_in,4,Medium,58,0,0,True,True
+SPLIT-TRANSFER,split_transfer,True,True,False,repeated_split_payments,6,Medium,57,0,0,True,True
+REPEATED-PAIR,repeated_pair,True,True,False,rapid_repeated_pair,6,Medium,56,0,1,True,True
+CHAIN-LOW,low_value_chain,True,True,False,rapid_pass_through,4,High,82,6,0,True,True
+PAYROLL,legitimate_payroll,False,False,False,,0,Low,0,0,0,False,True
+INVOICE,legitimate_invoice,False,False,True,,0,Low,0,0,0,False,True
+SAVINGS,legitimate_savings,False,False,False,,0,Low,0,0,0,False,True
+SLOW-CHAIN,legitimate_slow_chain,False,False,True,,0,Low,0,0,0,False,True
+REFUND,legitimate_refund,False,False,False,,0,Low,0,0,1,False,True
+ORDINARY,legitimate_ordinary,False,False,False,,0,Low,0,0,0,False,True
+LARGE-LOOKALIKE,legitimate_large_lookalike,False,False,True,,0,Low,0,0,0,False,True
