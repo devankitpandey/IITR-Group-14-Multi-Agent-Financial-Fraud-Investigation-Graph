@@ -1,0 +1,3 @@
+# Downloaded and generated data (multi-GB) — never commit. Reproduce via notebooks/00_data_init_preprocessing.ipynb
+*
+!.gitignore
