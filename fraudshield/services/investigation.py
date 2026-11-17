@@ -1,0 +1,81 @@
+
+"""Investigation service: single orchestration path for CLI and UI.
+
+Wraps dataset loading, detector fitting, case context extraction and the
+supervisor workflow so entry points never duplicate wiring.
+"""
+from __future__ import annotations
+import os
+import time
+import pandas as pd
+
+from ..core.config import Settings, get_settings
+from ..core.logging import get_logger
+from ..core.state import CaseState
+from ..data.dataset import ensure_data
+from ..agents.orchestration import get_supervisor
+
+log = get_logger("services.investigation")
+
+
+def load_data(data_dir: str | None = None, settings: Settings | None = None) -> pd.DataFrame:
+    """Load (generating if needed) the transactions dataset."""
+    s = settings or get_settings()
+    path = ensure_data(data_dir or s.data_dir, seed=s.random_seed)
+    return pd.read_csv(path, parse_dates=["timestamp"])
+
+
+class InvestigationService:
+    """Facade over the supervisor + detector used by all entry points."""
+
+    def __init__(self, settings: Settings | None = None):
+        self.settings = settings or get_settings()
+        self.supervisor = get_supervisor(self.settings)
+
+    def fit(self, df: pd.DataFrame) -> "InvestigationService":
+        """Fit the detection model on the dev split."""
+        self.supervisor.fit_detector(df[df["split"] == "dev"])
+        return self
+
+    def case_context(self, scored: pd.DataFrame, hold: pd.DataFrame,
+                     tx_id: str) -> tuple[pd.DataFrame, pd.Series]:
+        """Context window: flagged tx sharing involved accounts within 72h."""
+        if "_ts" not in hold.columns:
+            hold = hold.assign(_ts=pd.to_datetime(hold.timestamp).astype("int64") // 10**9)
+        row = scored[scored["tx_id"] == tx_id].iloc[0]
+        accts = {row["sender"], row["receiver"]}
+        ctx = hold[((hold["sender"].isin(accts)) | (hold["receiver"].isin(accts))) &
+                   ((hold["_ts"] - row["_ts"]).abs() <= self.settings.case_window_hours * 3600)]
+        ctx = pd.concat([ctx, scored.loc[[row.name]]]).drop_duplicates("tx_id")
+        return ctx, row
+
+    def investigate(self, case_id: str, ctx: pd.DataFrame,
+                    hold: pd.DataFrame, label=None) -> tuple[CaseState, str, float]:
+        """Run the full agent workflow; returns (case, report_md, elapsed_s)."""
+        t0 = time.time()
+        case = self.supervisor.open_case(case_id, ctx, label=label)
+        case = self.supervisor.investigate(case, ctx, hold)
+        md = self.supervisor.report(case)
+        return case, md, time.time() - t0
+
+    def investigate_by_tx(self, scored: pd.DataFrame, hold: pd.DataFrame,
+                          tx_id: str) -> tuple[CaseState, str, float]:
+        """Convenience: build context from a transaction id and investigate."""
+        ctx, row = self.case_context(scored, hold, tx_id)
+        return self.investigate(f"FRD-{tx_id}", ctx, hold, label=row["scenario"])
+
+    def save_report(self, case_id: str, md: str) -> str:
+        """Write a report to the reports dir; returns the file path."""
+        os.makedirs(self.settings.reports_dir, exist_ok=True)
+        out = os.path.join(self.settings.reports_dir, f"{case_id}.md")
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(md)
+        log.info("report %s written -> %s", case_id, out)
+        return out
+
+
+def investigate_case(sup, scored, hold, tx_id):
+    """Backward-compatible helper (previously defined in fraudshield/app.py)."""
+    service = InvestigationService(sup.s)
+    service.supervisor = sup
+    return service.investigate_by_tx(scored, hold, tx_id)
