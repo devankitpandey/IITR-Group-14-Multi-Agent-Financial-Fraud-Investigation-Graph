@@ -9,7 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from ..components import ACCENTS, kpi, chip, usd_amount, panel, panel_end, screen_header
+from ..components import ACCENTS, kpi, chip, inr_amount, panel, panel_end, screen_header
 
 
 def render(ctx):
@@ -51,7 +51,7 @@ def render(ctx):
                                      color="#4d9fff" if deg[n] < 4 else "#ff4d6d")
                     for a, b, d in G.edges(data=True):
                         net.add_edge(a, b, value=max(d["weight"] / 1000, 1),
-                                     title=usd_amount(d["weight"]))
+                                     title=inr_amount(d["weight"]))
                     os.makedirs("reports", exist_ok=True)
                     net.save_graph("reports/_net.html")
                     with open("reports/_net.html") as fh:

@@ -9,23 +9,23 @@ import os
 import numpy as np
 import pandas as pd
 
-from ..components import ACCENTS, kpi, chip, usd_amount, panel, panel_end, screen_header
+from ..components import ACCENTS, kpi, chip, inr_amount, inr_compact, panel, panel_end, screen_header
 
 
 def render(ctx):
     screen_header("Executive Dashboard", "Holdout detection metrics and model performance")
-    y_true = ctx.scored["suspicious"].astype(int).values
-    y_pred = (ctx.scored["score"] >= ctx.thr).astype(int).values
+    y_true = ctx.scored_eval["suspicious"].astype(int).values
+    y_pred = (ctx.scored_eval["score"] >= ctx.thr).astype(int).values
     tp = int(((y_pred == 1) & (y_true == 1)).sum()); fp = int(((y_pred == 1) & (y_true == 0)).sum())
     fn = int(((y_pred == 0) & (y_true == 1)).sum())
     prec = tp / max(tp + fp, 1); rec = tp / max(tp + fn, 1)
     flagged_value = sum(f.amount for f in ctx.flagged)
     c1, c2, c3, c4, c5 = st.columns(5)
-    with c1: kpi("Flagged Value", f"{usd_amount(flagged_value / 1e6, 2)}M", "synthetic exposure ctx.flagged for review", "red")
+    with c1: kpi("Flagged Value", inr_compact(flagged_value), "exposure flagged for review", "red")
     with c2: kpi("Active Alerts", f"{len(ctx.flagged):,}", "at current threshold · not blocked", "amber")
     with c3: kpi("Detection Rate", f"{rec:.1%}", f"recall @ {ctx.thr:.2f}", "green")
     with c4: kpi("Precision", f"{prec:.1%}", f"holdout @ {ctx.thr:.2f}", "blue")
-    with c5: kpi("Transactions Scored", f"{len(ctx.scored):,}", "synthetic holdout set", "violet")
+    with c5: kpi("Transactions Scored", f"{len(ctx.scored_eval):,}", f"holdout · {ctx.source_label}", "violet")
     st.markdown("")
     cA, cB = st.columns([2, 1])
     with cA:
@@ -65,7 +65,7 @@ def render(ctx):
             colors = ["red", "amber", "violet", "blue", "green"]
             for i, (name, amt) in enumerate(bypat.items()):
                 pct = amt / total * 100
-                st.markdown(f'{chip(name, colors[i % 5])} **{usd_amount(amt / 1e3)}K** '
+                st.markdown(f'{chip(name, colors[i % 5])} **{inr_compact(amt)}** '
                             f'<span class="dim">({pct:.0f}%)</span>', unsafe_allow_html=True)
                 st.progress(min(pct / 100, 1.0))
         else:
@@ -83,7 +83,7 @@ def render(ctx):
     with c2:
         panel("Recent High-Risk Alerts", "Latest transactions ctx.flagged for human review")
         for f in ctx.flagged[:5]:
-            st.markdown(f'<span class="mono">{f.tx_id}</span> — **{usd_amount(f.amount)}** '
+            st.markdown(f'<span class="mono">{f.tx_id}</span> — **{inr_amount(f.amount)}** '
                         f'{chip(f"{f.score:.0%}", "red" if f.score > .8 else "amber")}',
                         unsafe_allow_html=True)
         if not ctx.flagged: st.info("None")
@@ -95,5 +95,5 @@ def render(ctx):
                     f'{chip(f"● RAG — {ctx.rag.backend}", "green")}'
                     f'{chip(f"● Orchestrator — {type(ctx.sup).__name__}", "blue")}',
                     unsafe_allow_html=True)
-        st.caption("All synthetic data · no automated blocking · human review required")
+        st.caption(f"Data: {ctx.source_label} · no automated blocking · human review required")
         panel_end()

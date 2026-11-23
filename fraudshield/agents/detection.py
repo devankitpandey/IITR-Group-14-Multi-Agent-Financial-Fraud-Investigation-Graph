@@ -20,7 +20,8 @@ class FraudDetectionAgent:
 
     def fit(self, train: pd.DataFrame):
         df = engineer(train.copy())
-        y = (train["scenario"] != "normal").astype(int)
+        # labels from the engineered frame: engineer() re-sorts rows by time
+        y = (df["scenario"] != "normal").astype(int)
         X = df[FEATURES].fillna(0)
         self.model = GradientBoostingClassifier(random_state=0).fit(X, y)
         self.iso = IsolationForest(contamination=0.05, random_state=0).fit(X)
@@ -78,7 +79,7 @@ class FraudDetectionAgent:
         if 0.7 <= r["amt_ratio_prev_in"] <= 1.1 and r["receiver_prev_amt"] > 3000:
             out.append("amount closely matches a recent inbound amount "
                        "(possible pass-through)")
-        if r["near_10k"] == 1: out.append("amount just below common $10k reporting threshold")
+        if r["near_10k"] == 1: out.append("amount just below a 10,000 reporting threshold")
         if r["sender_cnt_24h"] >= 5: out.append(f"unusual burst: {int(r['sender_cnt_24h'])} tx in 24h")
         if r["hour"] < 6 or r["hour"] > 22: out.append("activity at unusual hour")
         return out or ["model score elevated (ensemble anomaly vote)"]

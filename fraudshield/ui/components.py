@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from ..core.formatting import format_inr, format_inr_compact
 from .theme import ACCENTS
 
 section = "Home"  # set by the navigation layer before rendering a screen
@@ -15,8 +16,14 @@ def kpi(title, value, delta, color="blue"):
 
 def chip(txt, kind): return f'<span class="chip badge-{kind}">{txt}</span>'
 
-def usd_amount(amount, decimals=0):
-    return f"${amount:,.{decimals}f}"
+def inr_amount(amount, decimals=0):
+    """Rupees with Indian digit grouping (Memory.md D-11), e.g. ₹12,34,567."""
+    return format_inr(amount, decimals)
+
+
+def inr_compact(amount):
+    """Short rupees for KPI tiles, e.g. ₹1.25 Cr / ₹4.30 L."""
+    return format_inr_compact(amount)
 
 def panel(title, sub=""):
     st.markdown(f'<div class="panel"><h3>{title}</h3>'

@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from ...evaluation.model_comparison import write_model_comparison
-from ..components import ACCENTS, kpi, chip, usd_amount, panel, panel_end, screen_header
+from ..components import ACCENTS, kpi, chip, inr_amount, panel, panel_end, screen_header
 
 
 def render(ctx):
@@ -20,14 +20,15 @@ def render(ctx):
     with cL:
         panel("Detection Quality — Comparable Metrics", "Transaction precision, recall, and F1")
         import matplotlib.pyplot as plt
-        y_true = ctx.scored["suspicious"].astype(int).values
-        y_a = (ctx.scored["score"] >= ctx.thr).astype(int).values
+        ev = ctx.scored_eval                      # rows meant to be scored only
+        y_true = ev["suspicious"].astype(int).values
+        y_a = (ev["score"] >= ctx.thr).astype(int).values
         import networkx as nx
         ids = {f.tx_id for f in ctx.flagged}
         sub = ctx.scored[ctx.scored.tx_id.isin(ids)]
         G = nx.Graph(); G.add_edges_from(zip(sub.sender, sub.receiver))
         sus = set().union(*[c for c in nx.connected_components(G) if len(c) >= 3]) if len(G) else set()
-        y_b = ctx.scored.apply(lambda r: int(r.sender in sus or r.receiver in sus), axis=1).values
+        y_b = ev.apply(lambda r: int(r.sender in sus or r.receiver in sus), axis=1).values
         def m(y):
             tp = int(((y == 1) & (y_true == 1)).sum()); fp = int(((y == 1) & (y_true == 0)).sum())
             fn = int(((y == 0) & (y_true == 1)).sum())

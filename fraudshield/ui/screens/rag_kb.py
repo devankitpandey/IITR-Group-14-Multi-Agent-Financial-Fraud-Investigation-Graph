@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from ...evaluation.rag_quality import write_rag_quality
-from ..components import ACCENTS, kpi, chip, usd_amount, panel, panel_end, screen_header
+from ..components import ACCENTS, kpi, chip, inr_amount, panel, panel_end, screen_header
 
 
 def _plain_excerpt(text: str, section: str = "") -> str:

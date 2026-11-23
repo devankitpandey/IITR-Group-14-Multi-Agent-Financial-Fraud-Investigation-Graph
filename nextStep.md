@@ -10,7 +10,7 @@
 | # | Priority | Work item | Why now |
 |---|---|---|---|
 | 1 | P0 | Fix the 4 correctness bugs in §3.1 (shared threshold, synthetic-only tx-ID regex, fake review queue, graph built from flagged edges only) | They give wrong results today and block real data |
-| 2 | P0 | `01_eda_amlworld.ipynb` (✅ done) → `02_sample_split_features.ipynb` → `datasets/processed/` | Real data is cleaned but unused |
+| 2 | P0 | `01_eda_amlworld.ipynb` (✅) → `02_sample_split_features.ipynb` (✅) → `datasets/processed/` (✅) | Real data is cleaned but unused |
 | 3 | P0 | Dataset adapter so agents use the canonical schema (`src_acct`, `dst_acct`, `ts`, `amount_base`) | App only understands the synthetic CSV |
 | 4 | P1 | Re-run System A/B/C comparison on the real split | This is the capstone's main result |
 | 5 | P1 | Rebuild the graph agent (§4) and harden the orchestration (§5) | Detection quality and safe concurrency |
@@ -66,7 +66,21 @@ Read `datasets/interim/*_canonical.parquet` with Polars (lazy; never load 9.5M r
 - Leakage checks: confirm no column (e.g. PaySim balance columns, `scenario_id`) predicts the label trivially.
 - **Output:** `docs/data/data_card.md`, PNG charts in `docs/data/eda/`, and a summary JSON in `datasets/manifests/`.
 
-### Step 2.2 — `notebooks/02_sample_split_features.ipynb`
+### Step 2.2 — `notebooks/02_sample_split_features.ipynb` ✅ done for AMLworld (2026-11-23)
+**Outputs:** `datasets/processed/amlworld/{train,val,test}.parquet` (30,372 / 6,274 / 6,386 rows), `feature_list.json`
+(67 features: 12 transaction, 43 behaviour, 12 graph), `datasets/manifests/processed_amlworld_<run>.json`.
+**Results and decisions:**
+- Sample: 100 suspicious + 900 normal seeds → 5,000 accounts, 41,247 transactions, 1.97% suspicious (19× the full
+  data; 300 + 700 seeds gave ~45×). Precision measured on this sample is optimistic.
+- 206 planted scenarios (pass-through, cycle, spike + payroll / marketplace / refund look-alikes) with disjoint
+  account pools per split.
+- Not scored in val/test (`eval_exclude`, `exclude_reason`): accounts already suspicious in train, and the sparse tail
+  after 2022-09-10 18:30 UTC. This removes 55% of val and 42% of test laundering rows.
+- Checks pass: brute-force point-in-time check (0 mismatches), train/scored-test suspicious overlap = 0, no single
+  feature AUC ≥ 0.98 (best `new_counterparty` 0.86). Two runs produce identical files.
+- `in/out_degree_7d` are computed "as of the previous day" (Data.md §8.3); window counts use exact running totals.
+
+Original plan for this step:
 1. **Sample** AMLworld by account neighbourhood: pick suspicious seed accounts plus a matched number of normal seeds, expand 2 hops, and keep 10k–50k tx and 500–2k accounts for development. Keep the full HI-Small dataset for training runs.
 2. **Inject** scenarios and look-alikes as in `Docs/Data.md` §7: pass-through, circular, spike, payroll, marketplace payout and refunds, all with `source_dataset="injected"`.
 3. **Features** per §8: transaction features, rolling account-behaviour windows (1 h / 24 h / 7 d / 30 d), and graph features computed **only from data before each cut-off**.
@@ -79,7 +93,29 @@ Read `datasets/interim/*_canonical.parquet` with Polars (lazy; never load 9.5M r
 - Add a setting `FRAUDSHIELD_DATA_SOURCE=synthetic|processed`.
 - Show money in **INR (₹)** to match decision D-11. The UI currently formats USD (`ui/components.py` `usd_amount`, `ui/app.py:85,119`).
 
-### Step 2.4 — Re-run the evaluation
+### Step 2.4 — Re-run the evaluation — 🟡 detection part done (`notebooks/03_train_evaluate.ipynb`, 2026-11-23)
+**Done:** rules scorecard, Isolation Forest, LightGBM (B) and LightGBM + graph (C) on the same split, with a 1 %
+alert budget fixed on validation. Model card: `ml/model_cards/amlworld_detection.md`; models in
+`datasets/models/amlworld/`; test scores (input for the agents) in `datasets/processed/amlworld/test_scores.parquet`.
+
+| Test (6,130 scored, 262 laundering) | PR-AUC | Recall | Precision |
+|---|---|---|---|
+| A · Rules | 0.21 | 20 % | 46 % |
+| Anomaly | 0.03 | 0 % | 0 % |
+| B · ML | 0.88 | 92 % | 79 % |
+| C · ML + graph | 0.91 | 93 % | 76 % |
+
+**Findings that change the plan:**
+- **Shortcut:** first-time payee dominates (99 % of laundering vs 26 % of normal). Without it, PR-AUC is 0.74, and
+  false alarms on innocent look-alikes drop from 39 % to 14 %. Payroll and refunds are flagged 57–90 % of the time
+  by C, so the **agents must check first-payment alarms for a legitimate pattern** before they reach an analyst.
+- The graph's gain (0.88 → 0.91) is within the error ranges on this small test set; confirm it on full data.
+- Anomaly detection flags busy normal accounts. Don't use it as a detector on this data.
+- Fixed in `02`: the entity rule excluded innocent look-alikes; now only laundering rows are excluded.
+
+**Still to do:** +agents and single-prompt LLM rows (needs the dataset adapter, step 2.3); full-data re-run.
+
+Original plan for this step:
 - Compare rules-only, +ML, +graph, +agents and a single-prompt LLM, all on the **same** test split.
 - Metrics: PR-AUC, recall at FPR 1%, alert precision, linked-pattern recall, citation correctness and case time (p95).
 - Publish a model card in `ml/model_cards/` and save the comparison table under `reports/evaluation/`.

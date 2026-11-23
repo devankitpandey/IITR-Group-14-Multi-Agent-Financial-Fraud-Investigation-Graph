@@ -20,7 +20,9 @@ from fraudshield.services.investigation import InvestigationService, load_data
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", type=int, default=7)
-    ap.add_argument("--data", default="data")
+    ap.add_argument("--data", default=None,
+                    help="synthetic CSV folder (default: settings). The source itself is chosen by "
+                         "FRAUDSHIELD_DATA_SOURCE=synthetic|processed")
     args = ap.parse_args()
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     setup_logging()

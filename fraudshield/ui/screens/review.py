@@ -9,7 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from ..components import ACCENTS, kpi, chip, usd_amount, panel, panel_end, screen_header
+from ..components import ACCENTS, kpi, chip, inr_amount, panel, panel_end, screen_header
 
 
 def render(ctx):
@@ -31,7 +31,7 @@ def render(ctx):
             "Assignee": f"{firsts[h % 6]} {last[(h // 3) % 5]}",
             "Priority": f.priority.value if hasattr(f, "priority") else
                         ("High" if f.score >= .8 else "Medium"),
-            "Amount": usd_amount(f.amount)})
+            "Amount": inr_amount(f.amount)})
     cdf = pd.DataFrame(rows)
     c1, c2, c3 = st.columns(3)
     with c1: kpi("Open Cases", len(cdf), "in queue", "blue")

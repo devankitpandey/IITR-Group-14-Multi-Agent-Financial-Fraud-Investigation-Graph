@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from ...services.investigation import investigate_case
-from ..components import ACCENTS, kpi, chip, usd_amount, panel, panel_end, screen_header
+from ..components import ACCENTS, kpi, chip, inr_amount, panel, panel_end, screen_header
 
 
 def render(ctx):

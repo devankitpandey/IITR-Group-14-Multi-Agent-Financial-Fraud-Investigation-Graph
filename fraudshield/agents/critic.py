@@ -12,17 +12,21 @@ from __future__ import annotations
 import re
 from ..core.state import CaseState, CriticIssue
 
+# Transaction IDs of every supported source: synthetic demo (TX00042) and the canonical
+# prefixed hashes from notebooks 00/02 (aml_…, saml_…, pay_…, inj_…; Docs/Data.md §3).
+TX_ID_PATTERN = re.compile(r"\b(?:TX\d{5}|(?:aml|saml|pay|inj)_[0-9a-f]{8,})\b")
+
+
 class CriticAgent:
     name = "Critic Agent"
 
     def check(self, case: CaseState) -> list[CriticIssue]:
         issues: list[CriticIssue] = []
         tx_ids = {f.tx_id for f in case.flags}
-        cited_tx = {t for c in case.draft_claims
-                    for t in re.findall(r"TX\d{5}", c)}
+        cited_tx = {t for c in case.draft_claims for t in TX_ID_PATTERN.findall(c)}
         # 1) every draft claim should reference at least one transaction id
         for c in case.draft_claims:
-            if not re.search(r"TX\d{5}", c):
+            if not TX_ID_PATTERN.search(c):
                 issues.append(CriticIssue(kind="unsupported_claim",
                     detail=f"claim has no transaction reference: '{c[:80]}'"))
         # 2) claims citing tx ids must cite tx ids that exist in evidence

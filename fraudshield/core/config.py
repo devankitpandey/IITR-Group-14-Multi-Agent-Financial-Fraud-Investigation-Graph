@@ -8,13 +8,15 @@ to `.env` for local development.
 """
 from __future__ import annotations
 from functools import lru_cache
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8",
-                                      extra="ignore")
+                                      extra="ignore", populate_by_name=True)
 
     # synthetic data generation
     random_seed: int = 42
@@ -39,6 +41,12 @@ class Settings(BaseSettings):
     case_timeout_seconds: float = 120.0
     max_llm_tokens_per_case: int = 4000
     orchestrator: str = Field(default="auto", validation_alias="FRAUDSHIELD_ORCHESTRATOR")
+
+    # data source: "synthetic" (data/transactions.csv) or "processed" (notebook 02 output)
+    data_source: Literal["synthetic", "processed"] = Field(
+        default="synthetic", validation_alias="FRAUDSHIELD_DATA_SOURCE")
+    processed_dir: str = Field(default="datasets/processed", validation_alias="FRAUDSHIELD_PROCESSED_DIR")
+    processed_dataset: str = Field(default="amlworld", validation_alias="FRAUDSHIELD_PROCESSED_DATASET")
 
     # paths
     data_dir: str = "data"

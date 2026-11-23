@@ -9,7 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from ..components import ACCENTS, kpi, chip, usd_amount, panel, panel_end, screen_header
+from ..components import ACCENTS, kpi, chip, inr_amount, panel, panel_end, screen_header
 
 
 def render(ctx):
@@ -30,7 +30,7 @@ def render(ctx):
         if len(fdf):
             show = fdf.copy()
             show["risk"] = show.score.map(lambda score: f"{score:.0%}")
-            show["amount"] = show.amount.map(lambda amount: usd_amount(amount, 2))
+            show["amount"] = show.amount.map(lambda amount: inr_amount(amount, 2))
             show["time"] = pd.to_datetime(show.timestamp).dt.strftime("%b %d, %H:%M")
             show = show.rename(columns={"tx_id": "Transaction"})[
                 ["Transaction", "sender", "receiver", "amount", "risk", "time", "scenario"]]
@@ -40,14 +40,14 @@ def render(ctx):
         panel_end()
     with cR:
         panel("Transaction Analysis", "Selected transaction detail")
-        pick = st.selectbox("Transaction", [f"{f.tx_id} · {usd_amount(f.amount)}" for f in ctx.flagged] or ["(none)"])
+        pick = st.selectbox("Transaction", [f"{f.tx_id} · {inr_amount(f.amount)}" for f in ctx.flagged] or ["(none)"])
         if pick != "(none)" and ctx.flagged:
             f = next(x for x in ctx.flagged if x.tx_id in pick)
             col = "red" if f.score >= .8 else "amber"
             st.markdown(f'## {f.score:.0%} {chip("High Risk" if f.score >= .8 else "Medium Risk", col)}',
                         unsafe_allow_html=True)
             st.markdown(f'<span class="mono dim">TXN-ID&nbsp;&nbsp;{f.tx_id}</span><br>'
-                        f'<span class="mono dim">AMOUNT&nbsp;&nbsp;{usd_amount(f.amount, 2)}</span><br>'
+                        f'<span class="mono dim">AMOUNT&nbsp;&nbsp;{inr_amount(f.amount, 2)}</span><br>'
                         f'<span class="mono dim">ROUTE&nbsp;&nbsp;&nbsp;{f.sender} → {f.receiver}</span><br>'
                         f'<span class="mono dim">TIME&nbsp;&nbsp;&nbsp;&nbsp;{f.timestamp}</span>',
                         unsafe_allow_html=True)

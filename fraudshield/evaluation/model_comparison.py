@@ -56,10 +56,15 @@ def compare_models(train: pd.DataFrame, holdout: pd.DataFrame) -> dict:
     XGBoost is an optional research dependency. Its absence is reported in the
     result instead of substituting a different model under its name.
     """
-    x_train = engineer(train.copy())[FEATURES].replace([np.inf, -np.inf], np.nan).fillna(0)
-    x_test = engineer(holdout.copy())[FEATURES].replace([np.inf, -np.inf], np.nan).fillna(0)
-    y_train = (train["scenario"] != "normal").astype(int).to_numpy()
-    y_test = (holdout["scenario"] != "normal").astype(int).to_numpy()
+    # engineer() re-sorts rows by time, so labels must come from the engineered frames
+    # (otherwise features and labels can be misaligned when timestamps tie).
+    if "eval_exclude" in holdout.columns:
+        holdout = holdout[~holdout["eval_exclude"].astype(bool)]
+    eng_train, eng_test = engineer(train.copy()), engineer(holdout.copy())
+    x_train = eng_train[FEATURES].replace([np.inf, -np.inf], np.nan).fillna(0)
+    x_test = eng_test[FEATURES].replace([np.inf, -np.inf], np.nan).fillna(0)
+    y_train = (eng_train["scenario"] != "normal").astype(int).to_numpy()
+    y_test = (eng_test["scenario"] != "normal").astype(int).to_numpy()
     if len(np.unique(y_train)) != 2 or len(np.unique(y_test)) != 2:
         raise ValueError("train and holdout must each contain both classes")
 

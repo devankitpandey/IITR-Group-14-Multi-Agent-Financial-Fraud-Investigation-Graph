@@ -25,6 +25,7 @@ import streamlit as st
 
 from fraudshield.core.config import get_settings
 from fraudshield.core.logging import setup_logging
+from fraudshield.data.sources import get_source
 from fraudshield.services.investigation import load_data
 from .theme import inject_theme
 from . import components
@@ -36,7 +37,7 @@ setup_logging(get_settings().log_level)
 @st.cache_resource(show_spinner="Loading model & data…")
 def load():
     from fraudshield.agents.orchestration import get_supervisor
-    df = load_data("data")
+    df = load_data()                      # source chosen by FRAUDSHIELD_DATA_SOURCE
     train, hold = df[df.split == "dev"], df[df.split == "holdout"]
     sup = get_supervisor().fit_detector(train)
     hold = hold.assign(_ts=pd.to_datetime(hold.timestamp).astype("int64") // 10**9)
@@ -82,13 +83,16 @@ def main() -> None:
 
     sup, df_all, scored, flags = load()
     rag = load_rag()
+    source_label = get_source().describe()["label"]
+    # metrics count only rows that are meant to be scored (processed data: see notebook 02 step 6)
+    scored_eval = scored[~scored["eval_exclude"].astype(bool)]
 
     def case_options():
         out = []
         for flag in flags[:200]:
             row = scored[scored.tx_id == flag.tx_id]
             label = row["scenario"].iloc[0] if len(row) else "?"
-            out.append(f"{flag.tx_id} · {label} · ${flag.amount:,.0f}")
+            out.append(f"{flag.tx_id} · {label} · {components.inr_amount(flag.amount)}")
         return out
 
     st.sidebar.markdown(
@@ -135,15 +139,16 @@ def main() -> None:
         '<span class="queue-live">LIVE</span></div>'
         '<div class="sidebar-queue-stats">'
         f'<div><strong>{len(flagged):,}</strong><span>active alerts</span></div>'
-        f'<div><strong>${exposure:,.0f}</strong><span>flagged exposure</span></div>'
+        f'<div><strong>{escape(components.inr_compact(exposure))}</strong><span>flagged exposure</span></div>'
         '</div><div class="sidebar-policy">'
         '<span class="policy-icon">i</span><span>Threshold adjusts alert triage only. '
         'Every case requires human review.</span></div></div>'
-        '<div class="sidebar-footnote">ACADEMIC PROTOTYPE <span>·</span> SYNTHETIC DATA</div>',
+        f'<div class="sidebar-footnote">ACADEMIC PROTOTYPE <span>·</span> {escape(source_label.upper())}</div>',
         unsafe_allow_html=True)
 
     components.section = section
-    ctx = SimpleNamespace(sup=sup, df_all=df_all, scored=scored, flags=flags,
+    ctx = SimpleNamespace(sup=sup, df_all=df_all, scored=scored, scored_eval=scored_eval,
+                          source_label=source_label, flags=flags,
                           rag=rag, thr=thr, flagged=flagged, case_options=case_options)
     PAGES[page](ctx)
 

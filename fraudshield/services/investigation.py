@@ -12,17 +12,23 @@ import pandas as pd
 from ..core.config import Settings, get_settings
 from ..core.logging import get_logger
 from ..core.state import CaseState
-from ..data.dataset import ensure_data
+from ..data.sources import get_source
 from ..agents.orchestration import get_supervisor
 
 log = get_logger("services.investigation")
 
 
 def load_data(data_dir: str | None = None, settings: Settings | None = None) -> pd.DataFrame:
-    """Load (generating if needed) the transactions dataset."""
-    s = settings or get_settings()
-    path = ensure_data(data_dir or s.data_dir, seed=s.random_seed)
-    return pd.read_csv(path, parse_dates=["timestamp"])
+    """Load the internal transaction frame from the configured source.
+
+    ``FRAUDSHIELD_DATA_SOURCE=synthetic`` (default) reads/generates ``data/transactions.csv``;
+    ``processed`` reads notebook 02's train/val/test Parquet files. ``data_dir`` only
+    overrides the synthetic CSV folder. See ``fraudshield.data.sources`` for the columns.
+    """
+    source = get_source(settings, data_dir=data_dir)
+    df = source.load()
+    log.info("loaded %d transactions from %s source", len(df), source.name)
+    return df
 
 
 class InvestigationService:

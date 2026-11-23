@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timezone
 
 from ..core.config import Settings, get_settings
+from ..data.sources import get_source
 
 _STARTED_AT = time.time()
 
@@ -42,12 +43,13 @@ def health_check(settings: Settings | None = None, rag=None) -> dict:
     kb_count = 0
     if os.path.isdir(s.kb_dir):
         kb_count = sum(name.endswith(".md") for name in os.listdir(s.kb_dir))
-    dataset_available = os.path.isfile(os.path.join(s.data_dir, "transactions.csv"))
+    source = get_source(s)
+    dataset_available = source.available()
     required_dependencies = ("numpy", "pandas", "sklearn", "networkx", "pydantic")
     issues = [f"missing required dependency: {name}" for name in required_dependencies
               if not deps[name]]
     if not dataset_available:
-        issues.append("transaction dataset is missing")
+        issues.append(f"transaction dataset is missing ({s.data_source} source: {source.describe()['location']})")
     if not kb_count:
         issues.append("knowledge base has no Markdown sources")
 
@@ -65,7 +67,7 @@ def health_check(settings: Settings | None = None, rag=None) -> dict:
         python=f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
         settings=dict(orchestrator=s.orchestrator,
                       flag_threshold=s.flag_threshold,
-                      kb_dir=s.kb_dir, data_dir=s.data_dir),
+                      kb_dir=s.kb_dir, data_dir=s.data_dir, data_source=s.data_source),
         dependencies=deps,
         rag_backend=rag_backend,
         knowledge_base=rag_stats,

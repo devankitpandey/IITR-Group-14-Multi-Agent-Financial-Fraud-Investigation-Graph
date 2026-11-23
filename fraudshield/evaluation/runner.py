@@ -13,7 +13,7 @@ import pandas as pd
 from ..core.config import get_settings
 from ..core.logging import get_logger
 from ..agents.orchestration import get_supervisor
-from ..data.dataset import ensure_data
+from ..data.sources import get_source
 
 log = get_logger("evaluation")
 
@@ -53,16 +53,20 @@ def evaluate(data_dir: str = "data", reports_dir: str = "reports",
     """Run the full A/B/C evaluation; returns the result dict and writes
     evaluation.json under reports_dir."""
     s = get_settings()
-    path = ensure_data(data_dir, seed=s.random_seed)
-    df = pd.read_csv(path, parse_dates=["timestamp"])
+    df = get_source(s, data_dir=data_dir).load()
     train = df[df["split"] == "dev"]
     hold = df[df["split"] == "holdout"]
-    y_true = (hold["scenario"] != "normal").astype(int).values
+    # All holdout rows stay as graph/case context; only rows not marked eval_exclude are scored
+    # (processed data: known-bad accounts and the sparse tail, see notebook 02 step 6).
+    scored_mask = ~hold["eval_exclude"].to_numpy(dtype=bool)
+    y_true = (hold["scenario"] != "normal").astype(int).values[scored_mask]
 
     sup = get_supervisor().fit_detector(train)
     hold = hold.assign(_ts=pd.to_datetime(hold.timestamp).astype("int64") // 10**9)
     scored = sup.detector.score(hold)
-    y_a = (scored["score"] >= sup.s.flag_threshold).astype(int).values
+    # detector.score() re-sorts rows by time; align its scores back to `hold` by tx_id
+    hold_score = hold["tx_id"].map(scored.set_index("tx_id")["score"]).to_numpy()
+    y_a = (hold_score >= sup.s.flag_threshold).astype(int)[scored_mask]
 
     # --- System B: aggregate flagged tx to account-graph components ---------
     flags = sup.detector.run(hold)
@@ -76,7 +80,7 @@ def evaluate(data_dir: str = "data", reports_dir: str = "reports",
         if len(comp) >= 3:                       # linked-group threshold
             suspicious_accts |= comp
     y_b = hold.apply(lambda r: int(r["sender"] in suspicious_accts or
-                                   r["receiver"] in suspicious_accts), axis=1).values
+                                   r["receiver"] in suspicious_accts), axis=1).values[scored_mask]
 
     # --- System C: full multi-agent investigation on flagged tx -------------
     case_rows, t_case, tokens = [], [], 0
@@ -102,7 +106,7 @@ def evaluate(data_dir: str = "data", reports_dir: str = "reports",
             retries=case.retry_count))
 
     cr = pd.DataFrame(case_rows)
-    res = dict(holdout_tx=len(hold),
+    res = dict(data_source=s.data_source, holdout_tx=len(hold), holdout_scored_tx=int(scored_mask.sum()),
         system_A_transaction_only=binary_metrics(y_true, y_a),
         system_B_baseline_plus_graph=binary_metrics(y_true, y_b),
         system_C_fraudshield=dict(
