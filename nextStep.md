@@ -87,7 +87,28 @@ Original plan for this step:
 4. **Split**: by time (70 / 15 / 15) with suspicious accounts kept in a single split.
 5. **Write** `datasets/processed/{train,val,test}.parquet`, a `feature_list.json` and a manifest (seed, code commit, file hashes).
 
-### Step 2.3 — Dataset adapter
+### Step 2.3 — Dataset adapter — ✅ done (2026-11-23, commit `4052f7e`)
+**How to use:** `FRAUDSHIELD_DATA_SOURCE=processed` (default stays `synthetic`), then `streamlit run fraudshield/app.py`,
+`python scripts/run_case.py` or `python scripts/run_evaluation.py`.
+**Done:**
+- `fraudshield/data/sources.py`: `SyntheticCsvSource` and `ProcessedParquetSource`, `get_source()`, `validate_frame()`.
+  Every source returns canonical columns **plus** the old names as aliases (`sender`, `receiver`, `amount` = INR,
+  `timestamp`, `scenario`, `split` = dev/val/holdout). Agents run unchanged. The planned full rename (148
+  references in 30 files) was deliberately not done.
+- Look-alikes keep their name in `typology` but have `scenario = "normal"`; `eval_exclude` rows are kept as context
+  but skipped in the evaluation runner and the UI metric tiles.
+- Fixed bug **B2** (critic only recognised `TX12345` IDs). Fixed a latent label/feature misalignment in the detector,
+  evaluation runner and model comparison (`engineer()` re-sorts rows; same-minute timestamps could shift labels).
+- UI shows ₹ with Indian grouping (`core/formatting.py`) and the active data source in the footer.
+- Tests: 40 pass (11 new), including an end-to-end case on the real processed data. The app renders all workspaces
+  on both sources (Streamlit headless test).
+**Finding → next step 2.3b:** the app's built-in detector (scikit-learn GBM retrained at start-up on ~15
+synthetic-era features) reaches only **38 % recall** on the processed holdout, vs **93 %** for the notebook 03
+LightGBM model. Next: when `data_source=processed`, load `datasets/models/amlworld/lgbm_ml_graph.txt` and score
+with the 67 precomputed features and its saved threshold, instead of retraining in the UI (also fixes "model trained
+inside the UI", §3.2).
+
+Original plan for this step:
 - Add `fraudshield/data/sources.py` with a `TransactionSource` protocol and `SyntheticSource` / `ProcessedParquetSource` implementations.
 - Make the canonical schema the **internal** schema. Rename `sender→src_acct`, `receiver→dst_acct`, `timestamp→ts`, `amount→amount_base` in `TxFlag` (`core/state.py:10-17`) and in every agent, and keep a one-way adapter for the synthetic CSV.
 - Add a setting `FRAUDSHIELD_DATA_SOURCE=synthetic|processed`.
