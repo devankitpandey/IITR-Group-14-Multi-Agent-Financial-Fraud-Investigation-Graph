@@ -52,6 +52,117 @@ CSV, XLSX, Parquet and ZIP uploads are supported. Recognized adapters include:
 
 Recognition depends on actual column names, not the filename. ZIP ingestion selects a supported table rather than combining all archive members. Up to 25,000 rows are imported; archive size is limited to 160 MB. Partial imports are identified in the interface. Graph and behavioral analysis are bounded to 1,500 chronological rows for demo performance.
 
+### 3.1 Bundled test data — `Testdata.zip`
+
+The M7.4 submission is intended to include `Testdata.zip` at the repository root, alongside the application and project documentation. The archive is approximately 35 MB compressed. The following inventory is based on the prepared test-data directory; verify the final archive contents before publication.
+
+| File | Purpose |
+|---|---|
+| `FraudShield_preprocessing_test.csv` | Controlled synthetic fixture for validation, rejected-row auditing and duplicate handling. |
+| `Paysim_sample.xlsx` | PaySim sample for adapter recognition, transaction screening and investigation. |
+| `SAML-D_sample.xlsx` | SAML-D sample for schema mapping, screening and reference-label evaluation. |
+| `accounts.csv` | Account reference data; inspect its schema before use. |
+| `alerts.csv` | Alert reference data for comparison and investigation context; not automatically merged with transactions. |
+| `transactions.csv` | Transaction data for schema recognition and investigation, subject to available columns. |
+| `HI-Small_accounts.csv` | Account reference extract associated with the HI-Small dataset. |
+| `LI-Small_accounts.csv` | Account reference extract associated with the LI-Small dataset. |
+
+The account and alert tables are supporting data, not necessarily standalone transaction inputs. Their precise schemas and provenance should be checked before use. The application does not automatically join these files.
+
+### 3.2 Extract and investigate the test data
+
+From the repository root, in Windows CMD:
+
+```cmd
+powershell -NoProfile -Command "Expand-Archive -LiteralPath 'Testdata.zip' -DestinationPath 'Testdata_extracted'"
+```
+
+Alternatively, use Windows Explorer **Extract All**, or an equivalent ZIP utility on macOS/Linux. Locate the individual files inside the extracted directory (the archive may contain a nested folder).
+
+1. Start the current Streamlit dashboard using Section 1.
+2. Select **Upload & live investigation**.
+3. Upload an individual transaction CSV or XLSX file and select **Use recognized dataset adapter** when available.
+4. Inspect the detected schema, canonical mapping, accepted/rejected records and preprocessing audit.
+5. Select **Start multi-agent investigation** and inspect ML screening, graph findings where supported, RAG evidence, risk assessment and human review.
+6. Export the relevant results and audit artifacts.
+
+Extract the multi-file archive rather than treating it as a combined transaction dataset. Direct ZIP upload selects a supported table and does not merge archive members. Import and graph limits described above still apply.
+
+| Test objective | Recommended input |
+|---|---|
+| Deterministic preprocessing acceptance | `FraudShield_preprocessing_test.csv` (expected counts in Section 9) |
+| Dataset adapter and ML screening | `Paysim_sample.xlsx`, `SAML-D_sample.xlsx`, individually |
+| Graph and behavioral investigation | A supported transaction table with both account endpoints and suitable timestamps |
+| Reference-label evaluation | Supported labeled transaction samples; labels remain evaluation-only |
+| Original end-to-end regression | Built-in synthetic demonstration workspace |
+
+### 3.3 Original datasets — Kaggle sources
+
+The following source links correspond to the five dataset identifiers in the download utility. Full datasets are not required to run the built-in synthetic demonstration.
+
+| Dataset | Original Kaggle source | Intended research use |
+|---|---|---|
+| PaySim | [ealaxi/paysim1](https://www.kaggle.com/datasets/ealaxi/paysim1) | Synthetic mobile-money transaction screening |
+| AMLworld-Compact | [natnitarach/amlworld-compact](https://www.kaggle.com/datasets/natnitarach/amlworld-compact) | Compact AML transaction experiments |
+| IBM AMLworld | [ealtman2019/ibm-transactions-for-anti-money-laundering-aml](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml) | AML transaction and network investigation |
+| SAML-D | [berkanoztas/synthetic-transaction-monitoring-dataset-aml](https://www.kaggle.com/datasets/berkanoztas/synthetic-transaction-monitoring-dataset-aml) | Laundering typology and screening evaluation |
+| AMLSim | [anshankul/ibm-amlsim-example-dataset](https://www.kaggle.com/datasets/anshankul/ibm-amlsim-example-dataset) | Simulated transaction and account-network experiments |
+
+These are source identifiers, not guarantees of current availability, schema compatibility for every file, or redistribution permission. Inspect the downloaded transaction table and adapter mapping before investigation.
+
+### 3.4 Download datasets using Python and KaggleHub
+
+The repository includes `fraudshield_ai/downloadKaggle_data.py`. It downloads the five configured datasets through KaggleHub, copies files into dataset-specific directories and prints per-dataset success/failure, file counts and sizes.
+
+Prerequisites: Python environment from Section 1, internet access, sufficient disk space for both the KaggleHub cache and copied datasets, and a Kaggle account if authentication or acceptance of dataset terms is required.
+
+From inside `fraudshield_ai/`, with the environment activated:
+
+```bash
+python -m pip install kagglehub
+```
+
+**Before running the script:** open `downloadKaggle_data.py` and change `base_destination` if necessary. The original script supplied during development used a machine-specific Windows D: drive path. A portable alternative is:
+
+```python
+base_destination = Path(__file__).resolve().parents[2] / "datasets"
+```
+
+This places the downloads beside the repository, outside its Git working tree. This is an optional local configuration change, not a claim that the committed script already uses this path.
+
+If Kaggle requests authentication, use the supported KaggleHub login flow:
+
+```bash
+python -c "import kagglehub; kagglehub.login()"
+```
+
+Follow the prompts and accept any required dataset terms on Kaggle. Never commit credentials or API tokens. See [KaggleHub documentation](https://github.com/Kaggle/kagglehub) for authentication options.
+
+Run:
+
+```bash
+python downloadKaggle_data.py
+```
+
+The configured destination will contain the following subdirectories after successful downloads:
+
+```text
+datasets/
+  PaySim/
+  AMLworld-Compact/
+  IBM-AMLworld/
+  SAML-D/
+  AMLSim/
+```
+
+Review the final download summary; the script continues after individual download failures. Select suitable transaction files from the downloaded directories for individual dashboard uploads. Full datasets may be large; use representative samples within application limits. Downloading does not automatically train a new model or merge datasets.
+
+### 3.5 Dataset access, attribution and redistribution
+
+For the capstone dataset deliverable, the intended distribution is the repository-root `Testdata.zip` plus the original Kaggle source links above. The controlled preprocessing fixture is also available directly at [`../Testdata/FraudShield_preprocessing_test.csv`](../Testdata/FraudShield_preprocessing_test.csv). Once the archive is published, access it via [`../Testdata.zip`](../Testdata.zip).
+
+Before publishing the archive, confirm the licence and redistribution conditions for every third-party sample or extract, preserve required attribution and notices, and remove any file that cannot be redistributed. Compression and academic use do not override licence terms. For restricted files, retain the source link and download instructions instead. If the repository is private, grant the authorized evaluators access. Never include real confidential banking data, credentials or runtime case databases.
+
 ## 4. Architecture and investigation lifecycle
 
 ```mermaid
@@ -150,10 +261,17 @@ repository/
     outputs/
     tests/
     requirements.txt
+    downloadKaggle_data.py
     README.md
     app.py                 # legacy entry point
   notebooks/
     00_data_init_preprocessing.ipynb
+  BRD/
+  FSD/
+  TSD/
+  Testdata/
+    FraudShield_preprocessing_test.csv
+  Testdata.zip              # intended submission archive; publish after licence review
 ```
 
 ## 9. Testing and acceptance
@@ -163,7 +281,7 @@ python -m pytest -q
 python -m pytest -q tests/test_preprocessing_audit.py tests/test_milestone7_adapters.py tests/test_milestone7_upload.py tests/test_milestone72_ml_explanation.py
 ```
 
-For the separately supplied `FraudShield_preprocessing_test.csv`, choose the upload workspace and recognized adapter. Verify preprocessing before clicking **Start multi-agent investigation**.
+For `Testdata/FraudShield_preprocessing_test.csv` (also intended for the test archive), choose the upload workspace and recognized adapter. Verify preprocessing before clicking **Start multi-agent investigation**.
 
 | Expected result | Count |
 |---|---:|
