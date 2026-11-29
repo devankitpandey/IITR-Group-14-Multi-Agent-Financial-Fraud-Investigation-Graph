@@ -1,0 +1,4 @@
+# Ignore uncompressed test datasets
+*
+!.gitignore
+!FraudShield_preprocessing_test.csv
