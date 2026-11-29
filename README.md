@@ -10,19 +10,25 @@ review. It does not declare guilt and never blocks payments.
 ## Architecture
 
 ```
-fraudshield/
+src/fraudshield/
 ├── core/            configuration (pydantic-settings), logging, exceptions,
 │                    shared Pydantic case-state models
 ├── data/            synthetic dataset generator (10k tx / 500 accounts,
 │                    injected scenarios + legitimate look-alikes)
-├── features/        behavioral feature engineering for the detection model
-├── agents/          Detection · Graph · RAG Evidence · Risk · Critic · Report
+├── features/        behavioral + multi-hop graph feature engineering
+├── agents/          Detection · Graph · GraphIntelligence (trained model) ·
+│                    RAG Evidence · Risk · Critic · Report
 │   └── orchestration/  Supervisor (builtin state machine + LangGraph backend)
 ├── services/        InvestigationService facade (CLI + UI share one path),
 │                    health_check() for ops/deployment
 ├── evaluation/      System A vs B vs C evaluation engine
 └── ui/              Streamlit dashboard: theme, components, 10 screens
 ```
+
+The installable package lives under `src/` (standard src layout). Install with
+`pip install -e .` (add `.[all]` for the full stack). Run the dashboard with
+`python -m streamlit run src/fraudshield/app.py` (or the legacy wrapper:
+`python -m streamlit run app.py`).
 
 Pipeline:
 
@@ -106,7 +112,7 @@ downloads or credentials.
 ### 4. Launch the dashboard
 
 ```bash
-python -m streamlit run fraudshield/app.py
+python -m streamlit run src/fraudshield/app.py
 ```
 
 Open the **Local URL** printed in the terminal (usually
@@ -160,7 +166,7 @@ selection (`auto`, `langgraph`, or `builtin`).
 
 ## Configuration
 
-All settings live in `fraudshield/core/config.py` (`Settings`, pydantic-settings)
+All settings live in `src/fraudshield/core/config.py` (`Settings`, pydantic-settings)
 and can be overridden by environment variables or a `.env` file — see
 `.env.example`. Key variables: `OPENROUTER_API_KEY`, `FRAUDSHIELD_MODEL`,
 `FRAUDSHIELD_ORCHESTRATOR` (`auto`/`langgraph`/`builtin`), `FRAUDSHIELD_LOG_LEVEL`.
@@ -176,7 +182,7 @@ task scheduler to build a simple operational history.
 
 - **Feature engineering:** temporal hour encodings, log amount, weekday/weekend,
   account velocity and distinct counterparties. Rolling features use prior
-  transactions only. See `fraudshield/features/engineering.py`.
+  transactions only. See `src/fraudshield/features/engineering.py`.
 - **Classifier comparison:** `scripts/run_model_comparison.py` evaluates
   Logistic Regression, Random Forest and XGBoost on the same dev/holdout split,
   engineered features and fixed 0.50 threshold. It reports precision, recall,
@@ -269,8 +275,8 @@ The Streamlit app has ten investigation screens (Executive Dashboard,
 Transaction Monitoring, Graph Intelligence, Multi-Agent Workflow, Fraud
 Knowledge Base, Risk & Explainability, Critic & Evidence Validation,
 Investigation Report, Model Performance, Investigator Review), implemented as
-one module each under `fraudshield/ui/screens/` on a shared theme
-(`fraudshield/ui/theme.py`, `fraudshield/ui/components.py`).
+one module each under `src/fraudshield/ui/screens/` on a shared theme
+(`src/fraudshield/ui/theme.py`, `src/fraudshield/ui/components.py`).
 
 ## Controls
 

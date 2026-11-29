@@ -32,7 +32,9 @@ fraudshield-generate = "fraudshield.data.dataset:main"
 fraudshield-eval = "fraudshield.evaluation.runner:main"
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["fraudshield*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "."]
