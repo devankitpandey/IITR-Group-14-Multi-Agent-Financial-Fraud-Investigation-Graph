@@ -179,11 +179,17 @@ st.markdown('''<section class="fs-hero">
   <div class="fs-eyebrow">FRAUDSHIELD / FINANCIAL INTELLIGENCE</div>
   <h1>🛡️ FraudShield AI</h1>
   <div class="fs-subtitle">Explainable multi-agent financial crime investigations · IIT Roorkee capstone</div>
-  <span class="fs-chip">● SYNTHETIC RESEARCH ENVIRONMENT</span>
+  <span class="fs-chip">● SYNTHETIC DEMO + USER UPLOAD INVESTIGATION</span>
 </section>''', unsafe_allow_html=True)
-st.markdown('''<div class="fs-note">ⓘ Academic synthetic data only.
-Alerts and heuristic risk scores are not fraud findings. Human review is required.</div>''',
+st.markdown('''<div class="fs-note">ⓘ Academic prototype. The legacy examples are synthetic. Uploaded transactions are analyzed separately; no automated fraud findings or account blocking. Human review required.</div>''',
 unsafe_allow_html=True)
+mode = st.radio('Workspace', ['Synthetic demonstration (M6.3)', 'Upload & live investigation (M7)'],
+                horizontal=True, key='fraudshield_workspace')
+if mode.startswith('Upload'):
+    from fraudshield.dashboard.upload_ui import show
+    show()
+    st.stop()
+
 try:
     summary = outcome_table(load_summary())
 except (FileNotFoundError, ValueError) as exc:
@@ -195,7 +201,7 @@ catalog = catalog_frame()
 summary = summary.merge(catalog[['case_id', 'description']], on='case_id', how='left')
 with st.sidebar:
     st.markdown('''<div class="fs-sidebrand"><strong>◈ FRAUDSHIELD</strong><br>
-    <small>FINANCIAL INTELLIGENCE · M6.2</small></div>''', unsafe_allow_html=True)
+    <small>FINANCIAL INTELLIGENCE · M7 / M6.3</small></div>''', unsafe_allow_html=True)
     st.header('Investigation controls')
     selected = st.selectbox('Select scenario', summary.case_id.tolist())
     st.caption('Synthetic ground-truth labels are shown only for evaluation, not used as model inputs.')
