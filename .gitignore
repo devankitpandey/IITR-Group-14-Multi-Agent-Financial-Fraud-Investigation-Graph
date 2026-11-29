@@ -31,3 +31,6 @@ lib/
 reports/
 .venv/
 .env
+
+# trained model artefacts (large binaries) — reproduce via scripts/train_graph_model.py
+models/

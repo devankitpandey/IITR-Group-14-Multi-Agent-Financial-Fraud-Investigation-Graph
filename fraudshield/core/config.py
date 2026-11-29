@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # graph
     case_window_hours: float = 72.0
     min_case_edges: int = 2
+    # trained graph-intelligence model (plane 1 artefact; see scripts/train_graph_model.py)
+    graph_model_path: str = Field(default="models/graph_intel/graph_model.joblib",
+                                  validation_alias="FRAUDSHIELD_GRAPH_MODEL_PATH")
+    use_graph_model: bool = Field(default=True, validation_alias="FRAUDSHIELD_USE_GRAPH_MODEL")
 
     # orchestration controls (bounded retries/timeouts/budget)
     max_critic_retries: int = 2

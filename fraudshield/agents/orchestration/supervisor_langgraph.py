@@ -43,6 +43,8 @@ class SupervisorLangGraph:
         self.s = settings or get_settings()
         self.detector = FraudDetectionAgent(self.s.flag_threshold)
         self.graph = GraphInvestigationAgent(self.s.case_window_hours)
+        from .supervisor import load_graph_model
+        self.graph_model = load_graph_model(self.s)
         self.rag = RAGAgent(self.s.kb_dir)
         self.risk = RiskAssessmentAgent()
         self.critic = CriticAgent()
@@ -68,6 +70,13 @@ class SupervisorLangGraph:
             lambda: self.graph.investigate(case.flags, all_tx),
             lambda findings: f"{len(findings)} graph findings",
         )
+        if self.graph_model is not None:
+            from .supervisor import graph_model_findings
+            case.graph_findings = case.graph_findings + run_traced(
+                case, "Graph Intelligence Agent",
+                lambda: graph_model_findings(self.graph_model, case),
+                lambda findings: f"{len(findings)} trained graph-risk findings",
+            )
         return case
 
     def _questions_for(self, case: CaseState) -> list[str]:

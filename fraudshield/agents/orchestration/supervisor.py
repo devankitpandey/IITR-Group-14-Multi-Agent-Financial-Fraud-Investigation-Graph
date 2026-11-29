@@ -13,6 +13,7 @@ from ...core.state import CaseState
 from ...core.tracing import run_traced
 from ..detection import FraudDetectionAgent
 from ..graph_intel import GraphInvestigationAgent
+from ..graph_model import GraphIntelligenceAgent
 from ..rag import RAGAgent
 from ..risk import RiskAssessmentAgent
 from ..critic import CriticAgent
@@ -38,6 +39,7 @@ class Supervisor:
         self.s = settings or get_settings()
         self.detector = FraudDetectionAgent(self.s.flag_threshold)
         self.graph = GraphInvestigationAgent(self.s.case_window_hours)
+        self.graph_model = self._load_graph_model()
         self.rag = RAGAgent(self.s.kb_dir)
         self.risk = RiskAssessmentAgent()
         self.critic = CriticAgent()
@@ -45,6 +47,9 @@ class Supervisor:
 
     def fit_detector(self, train_tx: pd.DataFrame):
         self.detector.fit(train_tx); return self
+
+    def _load_graph_model(self) -> GraphIntelligenceAgent | None:
+        return load_graph_model(self.s)
 
     def open_case(self, case_id: str, tx: pd.DataFrame, label=None) -> CaseState:
         seed = tx.iloc[0]
@@ -82,6 +87,12 @@ class Supervisor:
                 lambda: self.graph.investigate(case.flags, all_tx),
                 lambda findings: f"{len(findings)} graph findings",
             )
+            if self.graph_model is not None:
+                case.graph_findings = case.graph_findings + run_traced(
+                    case, "Graph Intelligence Agent",
+                    lambda: self._graph_model_findings(case),
+                    lambda findings: f"{len(findings)} trained graph-risk findings",
+                )
             case.evidence = run_traced(
                 case, "Evidence / RAG Agent",
                 lambda: self.rag.retrieve(self._questions_for(case)),
@@ -121,6 +132,9 @@ class Supervisor:
                  case.retry_count, time.time() - start)
         return case
 
+    def _graph_model_findings(self, case: CaseState) -> list:
+        return graph_model_findings(self.graph_model, case)
+
     def report(self, case: CaseState) -> str:
         md = run_traced(
             case, "Report Agent", lambda: self.reporter.build(case),
@@ -128,6 +142,49 @@ class Supervisor:
         )
         case.status = "closed"
         return md
+
+
+def graph_model_findings(graph_model: GraphIntelligenceAgent, case: CaseState) -> list:
+    """Rank the case's accounts with the trained graph model; flag high-risk ones."""
+    from ...core.state import GraphFinding
+    accounts = sorted({f.sender for f in case.flags} | {f.receiver for f in case.flags})
+    if not accounts:
+        return []
+    feats = graph_model.account_features_
+    known = feats.reindex(accounts).dropna(how="all")
+    if known.empty:
+        return []
+    risk = (0.6 * known["community_risk_src"].clip(0, 1)
+            + 0.4 * known["passthrough_ratio"] * (known["n_sent"] > 2))
+    risky = risk[risk >= 0.3].sort_values(ascending=False)
+    if risky.empty:
+        return []
+    return [GraphFinding(
+        kind="graph_model", accounts=list(risky.index),
+        edges=[f.tx_id for f in case.flags
+               if f.sender in risky.index or f.receiver in risky.index],
+        detail="trained graph model ranks these accounts high-risk "
+               "(known-suspicious neighbours / pass-through shape): "
+               + ", ".join(f"{a} ({v:.2f})" for a, v in risky.items()))]
+
+
+def load_graph_model(settings: Settings) -> GraphIntelligenceAgent | None:
+    """Load the trained graph-intelligence artefact if present (plane 1 output).
+    Missing artefact is not an error: the case still runs on rules + NetworkX
+    graph analysis (rules-only fallback, non-negotiable #5)."""
+    if not settings.use_graph_model:
+        return None
+    from pathlib import Path
+    path = Path(settings.graph_model_path)
+    if not path.exists():
+        return None
+    try:
+        agent = GraphIntelligenceAgent.load(path)
+        log.info("graph model loaded from %s", path)
+        return agent
+    except Exception as exc:
+        log.warning("graph model failed to load (%s); continuing without it", exc)
+        return None
 
 
 def get_supervisor(settings: Settings | None = None):

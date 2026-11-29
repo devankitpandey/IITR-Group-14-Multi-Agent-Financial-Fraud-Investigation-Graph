@@ -217,7 +217,7 @@ The system has three separate parts. Each has a different job and different rule
 | 1 | **Detection agent** (`agents/detection.py`) | GradientBoosting + IsolationForest | Synthetic `data/transactions.csv` (dev split) | Score every transaction (0.7 × GBM + 0.3 × IsoForest) | ⚠ **Trained at UI start-up** (`ui/app.py:37-46`), not saved | LightGBM + IsoForest trained in plane (1), loaded from the registry |
 | 2 | **SHAP explainer** | Tree explainer for #1 | Same as #1 | Reason codes per alert (screen 2, risk agent) | Built on demand in UI | Saved with the model; reasons stored with each score |
 | 3 | **Thresholds** | Flag threshold, burst, fan-in/out, pass-through window | EDA on the train period (`01_eda_*`) | Rules engine, alert cut-off, scenario injection | Hard-coded in `core/config.py` | Read from `manifests/eda_*.json` + validation tuning |
-| 4 | **Graph features** | Community risk, `mule_score`, PageRank | Train-period graph + train labels | Model features + graph agent context | Not built | Nightly job → feature store |
+| 4 | **Graph features** | Community risk, `mule_score`, PageRank | Train-period graph + train labels | Model features + graph agent context | **Built**: `scripts/train_graph_model.py` trains `agents/graph_model.py` (GraphIntelligenceAgent) from the notebook-00 pickle → `models/graph_intel/` | Nightly job → feature store |
 | 5 | **Retrieval index** | TF-IDF / FAISS vectors (not "trained" on labels) | Knowledge-base documents | RAG agent evidence | Built at start-up from `data/knowledge_base/` | Versioned index in pgvector; KB version stamped on each case |
 | 6 | **Evaluation** | Metrics, model card | Test split only | System A/B/C comparison, CI gate | Synthetic data | Real processed split (`nextStep.md` §2.4) |
 | 7 | **Feedback loop** | Analyst dispositions | Closed cases | New labels → retrain (champion/challenger) | — | Phase 5 |
@@ -285,7 +285,7 @@ backoff, versioned prompts, a Langfuse trace (prompt, response, cost), and retri
 | Scoring | In the UI, in memory | FastAPI `/score`, model loaded from registry |
 | LLM | Not used (config only) | 3 steps in plane (3), masked inputs, with fallbacks |
 | Retrieval | TF-IDF / FAISS from local markdown | pgvector + full-text search, versioned KB |
-| Graph | NetworkX on flagged edges only | Neo4j + GDS, time-respecting neighbourhood |
+| Graph | NetworkX on flagged edges only, plus a trained graph-intelligence model (`agents/graph_model.py`, artefact in `models/graph_intel/`) loaded by the Supervisor | Neo4j + GDS, time-respecting neighbourhood |
 | Human review | Mock queue | Real case store with maker-checker and audit |
 
 See `nextStep.md` for the step-by-step plan to get from the left column to the right.

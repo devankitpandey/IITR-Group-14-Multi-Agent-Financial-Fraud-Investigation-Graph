@@ -109,24 +109,82 @@ class RAGAgent:
         # prefer FAISS when faiss-cpu is installed (identical interface)
         self.index = FaissIndex() if _FAISS_OK else TFIDFIndex()
         self.backend = "faiss" if _FAISS_OK else "tfidf"
+        self._sig: tuple | None = None
         self._load()
 
+    def _signature(self) -> tuple:
+        """Fingerprint of the kb directory: file names + mtimes + sizes."""
+        sig = []
+        if os.path.isdir(self.kb_dir):
+            for fn in sorted(os.listdir(self.kb_dir)):
+                if fn.endswith(".md"):
+                    st_ = os.stat(os.path.join(self.kb_dir, fn))
+                    sig.append((fn, st_.st_mtime_ns, st_.st_size))
+        return tuple(sig)
+
+    def reload_if_changed(self) -> bool:
+        """Hot-reload: rebuild the index if any .md file changed on disk.
+
+        Called on every app rerun so external edits/additions take effect
+        without restarting. Returns True when a reload happened.
+        """
+        sig = self._signature()
+        if sig == self._sig:
+            return False
+        self._load()
+        return True
+
+    def _clear(self):
+        self.index = FaissIndex() if _FAISS_OK else TFIDFIndex()
+
     def _load(self):
+        self._clear()
+        self._sig = self._signature()
         if not os.path.isdir(self.kb_dir): return
         for fn in sorted(os.listdir(self.kb_dir)):
             if not fn.endswith(".md"): continue
             path = os.path.join(self.kb_dir, fn)
             src = fn[:-3]
             with open(path, encoding="utf-8") as f: content = f.read()
-            # split on any markdown heading line (## or deeper) -> sections
-            parts = re.split(r"\n(?=#{2,} )", content)
-            for part in parts:
-                m = re.match(r"#{1,6} (.+)", part)
-                section = m.group(1).strip() if m else "Overview"
-                text = part.strip()
-                if len(text) < 40: continue          # skip title-only stubs
-                self.index.add(Doc(source_id=src, section=section,
-                                   text=text, claim_keys=_terms(text)))
+            self._add_sections(src, content)
+
+    def _add_sections(self, src: str, content: str):
+        # split on any markdown heading line (## or deeper) -> sections
+        parts = re.split(r"\n(?=#{2,} )", content)
+        for part in parts:
+            m = re.match(r"#{1,6} (.+)", part)
+            section = m.group(1).strip() if m else "Overview"
+            text = part.strip()
+            if len(text) < 40: continue          # skip title-only stubs
+            self.index.add(Doc(source_id=src, section=section,
+                               text=text, claim_keys=_terms(text)))
+
+    def save_document(self, source_id: str, content: str) -> str:
+        """Write (or overwrite) a kb source on disk and update the index."""
+        import re as _re
+        safe = _re.sub(r"[^A-Za-z0-9_-]+", "_", source_id).strip("_") or "untitled"
+        os.makedirs(self.kb_dir, exist_ok=True)
+        path = os.path.join(self.kb_dir, safe + ".md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        self.reload_if_changed()
+        return safe
+
+    def append_learning(self, heading: str, text: str) -> None:
+        """Append an investigator learning to case_learnings.md (realtime)."""
+        import datetime
+        os.makedirs(self.kb_dir, exist_ok=True)
+        path = os.path.join(self.kb_dir, "case_learnings.md")
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"\n\n## {heading}\n\n> Captured {stamp} from investigator review.\n\n{text.strip()}\n")
+        self.reload_if_changed()
+
+    def delete_document(self, source_id: str) -> None:
+        path = os.path.join(self.kb_dir, source_id + ".md")
+        if os.path.isfile(path):
+            os.remove(path)
+            self.reload_if_changed()
 
     def retrieve(self, questions: list[str], k: int = 2) -> list[EvidenceItem]:
         """questions: free-text investigation questions from the case state."""

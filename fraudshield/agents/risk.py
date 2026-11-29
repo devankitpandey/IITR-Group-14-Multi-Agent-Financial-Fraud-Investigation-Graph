@@ -17,6 +17,9 @@ class RiskAssessmentAgent:
             score += 3; indicators.append("rapid onward-transfer chain through multiple accounts")
         if any(g.kind == "cycle" for g in case.graph_findings):
             score += 3; indicators.append("circular fund flow (funds return toward origin)")
+        if any(g.kind == "graph_model" for g in case.graph_findings):
+            score += 2; indicators.append("trained graph model flags accounts with "
+                                          "known-suspicious neighbours / pass-through shape")
         if any("burst" in " ".join(f.reasons) or "pass-through" in " ".join(f.reasons)
                for f in case.flags):
             score += 1; indicators.append("unusual velocity / pass-through pattern")

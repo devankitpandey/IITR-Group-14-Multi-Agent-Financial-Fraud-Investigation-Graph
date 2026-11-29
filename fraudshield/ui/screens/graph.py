@@ -43,12 +43,12 @@ def render(ctx):
             if len(G):
                 try:
                     from pyvis.network import Network
-                    net = Network(height="560px", directed=True, bgcolor="#141b2d",
-                                  font_color="#e6edf3")
+                    net = Network(height="560px", directed=True, bgcolor="#ffffff",
+                                  font_color="#344767")
                     deg = dict(G.degree())
                     for n in G.nodes:
                         net.add_node(n, label=n, value=max(deg[n], 1),
-                                     color="#4d9fff" if deg[n] < 4 else "#ff4d6d")
+                                     color="#5e72e4" if deg[n] < 4 else "#f5365c")
                     for a, b, d in G.edges(data=True):
                         net.add_edge(a, b, value=max(d["weight"] / 1000, 1),
                                      title=inr_amount(d["weight"]))
@@ -58,11 +58,11 @@ def render(ctx):
                         st.components.v1.html(fh.read(), height=600)
                 except ImportError:
                     import matplotlib.pyplot as plt
-                    fig, ax = plt.subplots(figsize=(9, 5), facecolor="#141b2d")
+                    fig, ax = plt.subplots(figsize=(9, 5), facecolor="none")
                     pos = nx.spring_layout(G, seed=0)
-                    nx.draw(G, pos, ax=ax, with_labels=True, node_color="#ff9f43",
-                            arrows=True, font_size=8, font_color="white")
-                    ax.set_facecolor("#141b2d")
+                    nx.draw(G, pos, ax=ax, with_labels=True, node_color="#fb6340",
+                            arrows=True, font_size=8, font_color="#344767")
+                    ax.set_facecolor("none")
                     st.pyplot(fig)
             panel_end()
         with cR:

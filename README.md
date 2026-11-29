@@ -92,7 +92,8 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[all]"
 ```
 
-To also enable optional XGBoost and SHAP research features:
+To also enable optional XGBoost classifier comparisons (SHAP explanations are
+included in the dashboard dependencies):
 
 ```bash
 python -m pip install -e ".[research]"
@@ -182,10 +183,10 @@ task scheduler to build a simple operational history.
   F1, ROC-AUC, average precision, runtime and leading features in
   `reports/model_comparison.json`. XGBoost is clearly marked unavailable if
   the optional package is not installed; it is never replaced by another model.
-- **SHAP:** the Transaction Monitoring screen can explain a selected
-  transaction's supervised tree-model log-odds. This does not explain the
-  Isolation Forest contribution or make a causal claim. Install research
-  dependencies with `pip install -e .[research]`.
+- **SHAP:** the Transaction Monitoring screen explains a selected
+  transaction's supervised tree-model log-odds. SHAP is included in the
+  Streamlit deployment dependencies. This does not explain the Isolation
+  Forest contribution or make a causal claim.
 - **RAG evaluation:** `scripts/run_rag_evaluation.py` uses labeled local queries
   to report Recall@k, Precision@k, MRR and hit rate. Reference-claim coverage is
   a transparent lexical faithfulness proxy, not an LLM judge. The Knowledge Base

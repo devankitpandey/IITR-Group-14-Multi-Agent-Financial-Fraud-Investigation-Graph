@@ -41,4 +41,20 @@ def render(ctx):
     panel(f"My Cases — {len(cdf)} cases", "Synthetic queue derived from live flags")
     st.dataframe(cdf, use_container_width=True, hide_index=True)
     panel_end()
+    panel("Capture Case Learning", "Approved insights are appended to the knowledge base and indexed immediately")
+    l1, l2 = st.columns([1, 2])
+    with l1:
+        case_ref = st.text_input("Case / transaction reference",
+                                 ctx.flagged[0].tx_id if ctx.flagged else "")
+        learn_title = st.text_input("Learning headline", "e.g. Rapid pass-through via mule pair")
+    with l2:
+        learn_body = st.text_area("What did the investigation establish? Red flags, indicators, procedure updates…",
+                                  height=110)
+    if st.button("Append to knowledge base", disabled=not learn_body.strip()):
+        ctx.rag.append_learning(f"{learn_title.strip() or 'Case learning'} ({case_ref.strip() or 'no ref'})",
+                                learn_body)
+        st.success("Learning saved to case_learnings.md — the retrieval index was rebuilt.")
+        st.rerun()
+    st.caption("Learnings are stored as untrusted evidence and must be cited/verified like any other source.")
+    panel_end()
     st.caption("All case decisions require human review — the system prioritizes and assembles evidence only.")

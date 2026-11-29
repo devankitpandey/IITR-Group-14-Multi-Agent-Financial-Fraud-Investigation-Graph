@@ -31,6 +31,49 @@ def load_data(data_dir: str | None = None, settings: Settings | None = None) -> 
     return df
 
 
+REQUIRED_TX_COLS = ("sender", "receiver", "amount", "timestamp")
+
+
+def load_uploaded(transactions_file, accounts_file=None) -> tuple[pd.DataFrame, list[str]]:
+    """Load user-uploaded CSVs into the same schema as the bundled dataset.
+
+    `transactions_file`/`accounts_file` are readable file-like objects
+    (e.g. from st.file_uploader). Returns (df, notes); df has the columns
+    tx_id, sender, receiver, amount, timestamp, scenario, split, with
+    scenario="unlabeled" and split="holdout" when the upload omits them.
+    """
+    notes: list[str] = []
+    df = pd.read_csv(transactions_file, parse_dates=["timestamp"])
+    missing = [c for c in REQUIRED_TX_COLS if c not in df.columns]
+    if missing:
+        raise ValueError(f"transactions CSV is missing required column(s): "
+                         f"{', '.join(missing)}")
+    if "tx_id" not in df.columns:
+        df.insert(0, "tx_id", [f"UP{i:05d}" for i in range(1, len(df) + 1)])
+        notes.append("no tx_id column — ids generated (UP00001…)")
+    for col, default in (("scenario", "unlabeled"), ("split", "holdout")):
+        if col not in df.columns:
+            df[col] = default
+            notes.append(f"no {col} column — all rows treated as “{default}”")
+    df = df.sort_values("timestamp").reset_index(drop=True)
+
+    if accounts_file is not None:
+        accounts = pd.read_csv(accounts_file)
+        if "account_id" not in accounts.columns:
+            notes.append("accounts CSV has no account_id column — ignored")
+        else:
+            known = set(accounts["account_id"].astype(str))
+            seen = set(df["sender"].astype(str)) | set(df["receiver"].astype(str))
+            unknown = sorted(seen - known)
+            notes.append(f"{len(seen)} account(s) in transactions; "
+                         f"{len(seen & known)} listed in accounts CSV")
+            if unknown:
+                notes.append(f"{len(unknown)} account(s) absent from accounts CSV, "
+                             f"e.g. {', '.join(unknown[:5])}")
+    log.info("uploaded dataset loaded: %d tx, notes=%s", len(df), notes)
+    return df, notes
+
+
 class InvestigationService:
     """Facade over the supervisor + detector used by all entry points."""
 
