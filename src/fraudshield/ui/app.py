@@ -160,7 +160,7 @@ def main() -> None:
         f'{escape(str(rag.backend)) if rag else "—"}</b></div>'
         '<div class="sidebar-system-row"><span>Kaggle graph model</span><b>'
         f'{escape(graph_status)}</b></div>'
-        '<div class="sidebar-system-row"><span>Default dataset</span><b>'
+        '<div class="sidebar-system-row"><span>Active dataset</span><b>'
         f'{escape(source_label)}</b></div>'
         '<div class="sidebar-system-row"><span>Dataset location</span><b>'
         f'{escape(str(dataset_desc["location"]))}</b></div>'
