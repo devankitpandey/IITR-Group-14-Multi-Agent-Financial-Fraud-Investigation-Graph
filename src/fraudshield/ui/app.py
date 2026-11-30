@@ -35,20 +35,20 @@ setup_logging(get_settings().log_level)
 
 
 @st.cache_resource(show_spinner="Loading model & data…")
-def load(source: str = "bundled", tx_bytes: bytes | None = None,
+def load(source: str = "demo", tx_bytes: bytes | None = None,
          acct_bytes: bytes | None = None):
     from fraudshield.agents.orchestration import get_supervisor
     import io
     sup = get_supervisor()
-    if source == "upload" and tx_bytes:
-        # User data is unlabeled: the detector is trained on the bundled
-        # synthetic dev split and the upload is scored as new (holdout) data.
+    if source == "demo":
+        df = load_data(data_dir="data/demo")
+        train, hold = df[df.split == "dev"], df[df.split == "holdout"]
+    elif source == "upload" and tx_bytes:
         train = load_data()
         train = train[train.split == "dev"]
-        upload, _ = load_uploaded(io.BytesIO(tx_bytes),
-                                  io.BytesIO(acct_bytes) if acct_bytes else None)
-        df = upload
-        hold = upload
+        df, _ = load_uploaded(io.BytesIO(tx_bytes),
+                              io.BytesIO(acct_bytes) if acct_bytes else None)
+        hold = df
     else:
         df = load_data()                  # source chosen by FRAUDSHIELD_DATA_SOURCE
         train, hold = df[df.split == "dev"], df[df.split == "holdout"]
@@ -97,7 +97,7 @@ def main() -> None:
 
     # ---- data source: values come from the picker/uploaders rendered at the
     # bottom of the sidebar (session state persists them across reruns) ----
-    source = st.session_state.get("data_source_nav") or "Bundled dataset"
+    source = st.session_state.get("data_source_nav") or "Demo dataset"
     up_tx = st.session_state.get("ds_tx_file")
     up_acct = st.session_state.get("ds_acct_file")
     tx_bytes = acct_bytes = None
@@ -116,13 +116,14 @@ def main() -> None:
     need_upload = source == "Upload CSVs" and tx_bytes is None
 
     if not need_upload:
-        sup, df_all, scored, flags = load(
-            "upload" if tx_bytes is not None else "bundled", tx_bytes, acct_bytes)
+        load_source = "upload" if tx_bytes is not None else source.split()[0].lower()
+        sup, df_all, scored, flags = load(load_source, tx_bytes, acct_bytes)
         rag = load_rag()
         # guard: a cached resource from an older RAGAgent build lacks hot-reload
         if getattr(rag, "reload_if_changed", None) and rag.reload_if_changed():
             st.toast("Knowledge base updated — index reloaded.", icon="📚")
-        source_label = ("Uploaded CSV" if tx_bytes is not None
+        source_label = ("Seeded demo data" if source == "Demo dataset" else
+                        "Uploaded CSV" if tx_bytes is not None
                         else get_source().describe()["label"])
         exclude = scored.get("eval_exclude", pd.Series(False, index=scored.index)).astype(bool)
         scored_eval = scored.loc[~exclude & (scored["scenario"] != "unlabeled")]
@@ -137,7 +138,7 @@ def main() -> None:
         for flag in flags[:200]:
             row = scored[scored.tx_id == flag.tx_id]
             label = row["scenario"].iloc[0] if len(row) else "?"
-            out.append(f"{flag.tx_id} · {label} · {components.usd_amount(flag.amount)}")
+            out.append(f"{flag.tx_id} · {label} · {components.inr_amount(flag.amount)}")
         return out
 
     # ---- sidebar (top → bottom): brand, status, triage, queue, data source ----
@@ -149,7 +150,8 @@ def main() -> None:
     graph_model = getattr(sup, "graph_model", None) if sup else None
     graph_status = (f"LOADED · {len(graph_model.account_features_):,} accounts"
                     if graph_model is not None else "NOT LOADED")
-    dataset_desc = get_source().describe()
+    dataset_desc = ({"location": "data/demo/transactions.csv"}
+                    if source == "Demo dataset" else get_source().describe())
     st.sidebar.markdown(
         '<div class="sidebar-system-card">'
         '<div class="sidebar-card-heading"><span class="status-pulse"></span>'
@@ -209,8 +211,8 @@ def main() -> None:
     st.sidebar.markdown('<div class="sidebar-section-label">DATA SOURCE</div>',
                         unsafe_allow_html=True)
     st.sidebar.segmented_control(
-        "Data source", ["Bundled dataset", "Upload CSVs"],
-        default="Bundled dataset", key="data_source_nav")
+        "Data source", ["Demo dataset", "Bundled dataset", "Upload CSVs"],
+        default="Demo dataset", key="data_source_nav")
     if source == "Upload CSVs":
         st.sidebar.file_uploader(
             "transactions.csv", type="csv", key="ds_tx_file",

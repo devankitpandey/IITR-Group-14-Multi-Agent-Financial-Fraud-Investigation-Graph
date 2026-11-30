@@ -93,7 +93,8 @@ class SyntheticCsvSource:
 
     def load(self) -> pd.DataFrame:
         path = ensure_data(self.data_dir, seed=self.seed)
-        df = pd.read_csv(path, parse_dates=["timestamp"])
+        df = pd.read_csv(path)
+        df["timestamp"] = pd.to_datetime(df["timestamp"], format="mixed")
         suspicious = df["scenario"] != "normal"
         df = df.assign(
             ts=df["timestamp"].dt.tz_localize("UTC"),
