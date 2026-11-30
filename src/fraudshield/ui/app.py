@@ -126,14 +126,7 @@ def main() -> None:
                         else get_source().describe()["label"])
         exclude = scored.get("eval_exclude", pd.Series(False, index=scored.index)).astype(bool)
         scored_eval = scored.loc[~exclude & (scored["scenario"] != "unlabeled")]
-        # ---- display: currency (auto-detect, or force INR / USD) ----
-        cur = st.session_state.get("currency_sel") or "Auto-detect"
-        if cur.startswith("\u20B9"):
-            components.set_currency("\u20B9")
-        elif cur.startswith("$"):
-            components.set_currency("$")
-        else:
-            components.set_currency_from(df_all)
+        components.set_currency_from(df_all)
     else:
         sup = df_all = scored = flags = rag = None
         scored_eval = pd.DataFrame()
@@ -203,7 +196,7 @@ def main() -> None:
             '<span class="queue-live">LIVE</span></div>'
             '<div class="sidebar-queue-stats">'
             f'<div><strong>{len(flagged):,}</strong><span>active alerts</span></div>'
-            f'<div><strong>{components.usd_amount(exposure)}</strong><span>flagged exposure</span></div>'
+            f'<div><strong>{components.inr_amount(exposure)}</strong><span>flagged exposure</span></div>'
             '</div><div class="sidebar-policy">'
             '<span class="policy-icon">i</span><span>Threshold adjusts alert triage only. '
             'Every case requires human review.</span></div></div>'
@@ -221,20 +214,14 @@ def main() -> None:
     if source == "Upload CSVs":
         st.sidebar.file_uploader(
             "transactions.csv", type="csv", key="ds_tx_file",
-            help="Required columns: sender, receiver, amount, timestamp")
+            help="Canonical schema: ts, src_acct, dst_acct, amount_base "
+                 "(+ optional is_suspicious, typology) — e.g. data/demo_canonical_seeded.csv")
         st.sidebar.file_uploader(
             "accounts.csv (optional)", type="csv", key="ds_acct_file",
             help="Optional; used to check account coverage")
         if need_upload:
             st.info("Upload a transactions CSV to investigate your own data, "
                     "or switch back to the bundled dataset below.")
-    if df_all is not None:
-        st.sidebar.markdown('<div class="sidebar-section-label">DISPLAY</div>',
-                            unsafe_allow_html=True)
-        st.sidebar.selectbox(
-            "Currency", ["Auto-detect", "\u20B9 INR (rupees)", "$ USD (dollars)"],
-            key="currency_sel")
-
     if need_upload:
         return
 

@@ -39,11 +39,11 @@ def render(ctx):
         fig, ax = plt.subplots(figsize=(9, 4.2), facecolor="none")
         x = np.arange(len(names)); w = 0.25
         for i, (lbl, col) in enumerate(zip(["Precision", "Recall", "F1"],
-                                           ["#2dce89", "#5e72e4", "#fb6340"])):
+                                           ["#10B981", "#3B82F6", "#F59E0B"])):
             ax.bar(x + (i - 1) * w, data[:, i], w, label=lbl, color=col)
-        ax.set_xticks(x); ax.set_xticklabels(names, color="#344767")
-        ax.set_facecolor("none"); ax.tick_params(colors="#67748e")
-        ax.legend(facecolor="none", labelcolor="#344767", frameon=False)
+        ax.set_xticks(x); ax.set_xticklabels(names, color="#172033")
+        ax.set_facecolor("none"); ax.tick_params(colors="#64748B")
+        ax.legend(facecolor="none", labelcolor="#172033", frameon=False)
         ax.set_ylim(0, 1.1)
         st.pyplot(fig)
         st.caption("System C case-quality measures are reported separately and are not detection metrics.")
@@ -62,13 +62,14 @@ def render(ctx):
             fig, ax = plt.subplots(figsize=(4.2, 3.0), facecolor="none")
             ax.imshow(cm, cmap="Blues")
             for (i, j), value in np.ndenumerate(cm):
-                ax.text(j, i, str(value), ha="center", va="center", color="#344767",
+                ax.text(j, i, str(value), ha="center", va="center",
+                        color="#FFFFFF" if value > cm.max() / 2 else "#172033",
                         fontsize=16, fontweight="bold")
             ax.set_xticks([0, 1]); ax.set_yticks([0, 1])
-            ax.set_xticklabels(["Normal", "Suspicious"], color="#344767")
-            ax.set_yticklabels(["Normal", "Suspicious"], color="#344767")
-            ax.set_xlabel("Predicted", color="#67748e")
-            ax.set_ylabel("Actual", color="#67748e")
+            ax.set_xticklabels(["Normal", "Suspicious"], color="#172033")
+            ax.set_yticklabels(["Normal", "Suspicious"], color="#172033")
+            ax.set_xlabel("Predicted", color="#64748B")
+            ax.set_ylabel("Actual", color="#64748B")
             ax.set_facecolor("none")
             st.pyplot(fig)
         panel_end()

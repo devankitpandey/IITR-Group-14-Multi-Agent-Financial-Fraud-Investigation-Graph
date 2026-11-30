@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     processed_dataset: str = Field(default="amlworld", validation_alias="FRAUDSHIELD_PROCESSED_DATASET")
 
     # paths
-    data_dir: str = "data"
+    data_dir: str = Field(default="data", validation_alias="FRAUDSHIELD_DATA_DIR")
     kb_dir: str = "data/knowledge_base"
     reports_dir: str = "reports"
 

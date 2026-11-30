@@ -31,7 +31,7 @@ def render(ctx):
             show = fdf.copy()
             show["risk"] = show.score.map(lambda score: f"{score:.0%}")
             show["amount"] = show.amount.map(lambda amount: inr_amount(amount, 2))
-            show["time"] = pd.to_datetime(show.timestamp).dt.strftime("%b %d, %H:%M")
+            show["time"] = pd.to_datetime(show.timestamp, format="mixed").dt.strftime("%b %d, %H:%M")
             show = show.rename(columns={"tx_id": "Transaction"})[
                 ["Transaction", "sender", "receiver", "amount", "risk", "time", "scenario"]]
             st.dataframe(show, use_container_width=True, hide_index=True)

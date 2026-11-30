@@ -43,12 +43,12 @@ def render(ctx):
             if len(G):
                 try:
                     from pyvis.network import Network
-                    net = Network(height="560px", directed=True, bgcolor="#ffffff",
-                                  font_color="#344767")
+                    net = Network(height="560px", directed=True, bgcolor="#FFFFFF",
+                                  font_color="#172033")
                     deg = dict(G.degree())
                     for n in G.nodes:
                         net.add_node(n, label=n, value=max(deg[n], 1),
-                                     color="#5e72e4" if deg[n] < 4 else "#f5365c")
+                                     color="#3B82F6" if deg[n] < 4 else "#EF4444")
                     for a, b, d in G.edges(data=True):
                         net.add_edge(a, b, value=max(d["weight"] / 1000, 1),
                                      title=inr_amount(d["weight"]))
@@ -60,8 +60,8 @@ def render(ctx):
                     import matplotlib.pyplot as plt
                     fig, ax = plt.subplots(figsize=(9, 5), facecolor="none")
                     pos = nx.spring_layout(G, seed=0)
-                    nx.draw(G, pos, ax=ax, with_labels=True, node_color="#fb6340",
-                            arrows=True, font_size=8, font_color="#344767")
+                    nx.draw(G, pos, ax=ax, with_labels=True, node_color="#F59E0B",
+                            arrows=True, font_size=8, font_color="#172033")
                     ax.set_facecolor("none")
                     st.pyplot(fig)
             panel_end()

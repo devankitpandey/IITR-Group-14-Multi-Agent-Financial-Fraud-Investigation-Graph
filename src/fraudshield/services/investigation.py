@@ -7,6 +7,7 @@ supervisor workflow so entry points never duplicate wiring.
 from __future__ import annotations
 import os
 import time
+import numpy as np
 import pandas as pd
 
 from ..core.config import Settings, get_settings
@@ -37,24 +38,50 @@ REQUIRED_TX_COLS = ("sender", "receiver", "amount", "timestamp")
 def load_uploaded(transactions_file, accounts_file=None) -> tuple[pd.DataFrame, list[str]]:
     """Load user-uploaded CSVs into the same schema as the bundled dataset.
 
-    `transactions_file`/`accounts_file` are readable file-like objects
-    (e.g. from st.file_uploader). Returns (df, notes); df has the columns
-    tx_id, sender, receiver, amount, timestamp, scenario, split, with
-    scenario="unlabeled" and split="holdout" when the upload omits them.
+    Accepts the **canonical notebook-00 schema** (the seeded demo format:
+    ``tx_id, ts, src_acct, dst_acct, amount_base[, is_suspicious, typology]``)
+    or the legacy app schema (``sender, receiver, amount, timestamp``).
+    Returns (df, notes); df has the columns tx_id, sender, receiver, amount,
+    timestamp, scenario, split, with scenario="unlabeled" and split="holdout"
+    when the upload omits labels.
     """
     notes: list[str] = []
-    df = pd.read_csv(transactions_file, parse_dates=["timestamp"])
-    missing = [c for c in REQUIRED_TX_COLS if c not in df.columns]
-    if missing:
-        raise ValueError(f"transactions CSV is missing required column(s): "
-                         f"{', '.join(missing)}")
-    if "tx_id" not in df.columns:
-        df.insert(0, "tx_id", [f"UP{i:05d}" for i in range(1, len(df) + 1)])
-        notes.append("no tx_id column — ids generated (UP00001…)")
-    for col, default in (("scenario", "unlabeled"), ("split", "holdout")):
-        if col not in df.columns:
-            df[col] = default
-            notes.append(f"no {col} column — all rows treated as “{default}”")
+    raw = pd.read_csv(transactions_file)
+    if {"ts", "src_acct", "dst_acct", "amount_base"} <= set(raw.columns):
+        notes.append("canonical schema detected (notebook-00 / seeded demo format)")
+        df = pd.DataFrame({
+            "tx_id": raw["tx_id"].astype(str) if "tx_id" in raw.columns
+                     else [f"UP{i:05d}" for i in range(1, len(raw) + 1)],
+            "sender": raw["src_acct"].astype(str),
+            "receiver": raw["dst_acct"].astype(str),
+            "amount": raw["amount_base"].astype(float),
+            "timestamp": pd.to_datetime(raw["ts"], utc=True).dt.tz_convert(None),
+        })
+        if "is_suspicious" in raw.columns:
+            suspicious = raw["is_suspicious"].astype(bool)
+            df["scenario"] = np.where(
+                suspicious, raw.get("typology", pd.Series(index=raw.index, dtype=object))
+                .fillna("laundering"), "normal")
+            df["split"] = "holdout"
+        else:
+            df["scenario"] = "unlabeled"
+            df["split"] = "holdout"
+            notes.append("no labels — all rows treated as “unlabeled”")
+    else:
+        missing = [c for c in REQUIRED_TX_COLS if c not in raw.columns]
+        if missing:
+            raise ValueError(f"transactions CSV is missing required column(s): "
+                             f"{', '.join(missing)} (expected canonical ts/src_acct/"
+                             f"dst_acct/amount_base or legacy sender/receiver/amount/timestamp)")
+        df = raw
+        df["timestamp"] = pd.to_datetime(df["timestamp"])
+        if "tx_id" not in df.columns:
+            df.insert(0, "tx_id", [f"UP{i:05d}" for i in range(1, len(df) + 1)])
+            notes.append("no tx_id column — ids generated (UP00001…)")
+        for col, default in (("scenario", "unlabeled"), ("split", "holdout")):
+            if col not in df.columns:
+                df[col] = default
+                notes.append(f"no {col} column — all rows treated as “{default}”")
     df = df.sort_values("timestamp").reset_index(drop=True)
 
     if accounts_file is not None:
