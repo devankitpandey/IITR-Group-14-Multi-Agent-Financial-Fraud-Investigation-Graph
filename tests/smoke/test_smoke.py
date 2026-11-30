@@ -1,7 +1,9 @@
 
 """Smoke tests: python -m pytest tests/  (or run directly)."""
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(_ROOT, "src"))
+sys.path.insert(0, _ROOT)
 import pandas as pd
 from fraudshield.data_gen import build_dataset, ensure_data
 from fraudshield.supervisor import Supervisor

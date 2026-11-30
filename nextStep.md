@@ -39,7 +39,7 @@
 1. **Real data and app are disconnected.** `services/investigation.py:21` loads only `transactions.csv`.
 2. **Data pipeline stages 3–7** (EDA, sampling, injection, features, split) of `Docs/Data.md` are not built.
 3. **Docs and code describe different systems.** The docs plan Postgres/pgvector, Neo4j, Redis, LightGBM + SHAP, FastAPI and Docker. The code is a single Streamlit process with scikit-learn, NetworkX and CSV files. `Docs/Memory.md` still says "Phase 0".
-4. **Three copies of the code:** `fraudshield/`, legacy `fraudshield_ai/`, and the top-level shims (`fraudshield/rag.py`, `fraudshield/supervisor.py`, …).
+4. **Two copies of the code:** `fraudshield/` and the top-level shims (`fraudshield/rag.py`, `fraudshield/supervisor.py`, …). The legacy `fraudshield_ai/` project has been removed.
 
 ---
 
@@ -322,7 +322,7 @@ Original plan for this step:
 - Escape all values in `unsafe_allow_html` blocks (`html.escape`). Prefer native components.
 - Empty, loading and error states on every screen. No "OPERATIONAL" badge unless health checks pass.
 - UI tests with Streamlit `AppTest` for each screen, plus Playwright end-to-end tests for login → assign → investigate → approve.
-- Clean-up: remove unused imports from all screens, delete `fraudshield_ai/dashboard/app_bkp.py`, and keep design tokens in `ui/theme.py` only.
+- Clean-up: remove unused imports from all screens and keep design tokens in `ui/theme.py` only.
 
 ---
 
@@ -387,7 +387,7 @@ Original plan for this step:
 
 ## 11. Engineering Hygiene
 
-- Archive `fraudshield_ai/` (move to an `archive/` branch or tag) and remove the top-level shims after one release.
+- Remove the top-level shims after one release.
 - `pre-commit` with ruff, ruff-format, mypy (strict on `core/` and `agents/`) and nbstripout for notebooks.
 - GitHub Actions: lint, type-check, tests with coverage of at least 80% on `agents/` and `core/`, and an evaluation smoke test on a small fixture.
 - Update `Docs/Memory.md` (stage, decisions actually implemented) and `Docs/Phases.md` to match the code; add ADRs for any deviation (e.g. NetworkX kept as the offline fallback).

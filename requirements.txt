@@ -11,9 +11,11 @@ pydantic-settings>=2.0
 langgraph>=0.2          # LangGraph supervisor backend (else builtin state machine)
 faiss-cpu>=1.7          # FAISS RAG backend (else TF-IDF fallback) — see README §FAISS
 streamlit>=1.30         # dashboard: fraudshield/app.py
+plotly>=5.20            # dashboard charts
 pyvis>=0.3              # interactive graph export
 matplotlib>=3.7         # dashboard charts
-# Optional research extras: pip install -e .[research] for XGBoost and SHAP
+shap>=0.45              # per-transaction supervised-model explanations
+# Optional research extra: pip install -e .[research] for XGBoost
 # chromadb>=0.4         # alternative RAG backend
 # openai>=1.0           # OpenRouter-compatible LLM (else template fallback)
 
